@@ -66,7 +66,8 @@ class GeminiStyleReaderTest {
         assertEquals("#C68863", style.palettes.first().skin)
         assertEquals(base.palettes[0].skinShadow, style.palettes.first().skinShadow)
         assertEquals("#7C9DB5", style.backdrop.skyTop)
-        assertEquals(base.backdrop.ground, style.backdrop.ground)
+        assertEquals("#789B5B", style.backdrop.ground)
+        assertEquals(base.backdrop.skyBottom, style.backdrop.skyBottom)
         assertEquals(0.3f, style.backgroundComplexity)
         assertTrue(http.body.contains("inlineData") || http.body.contains("inline_data") || http.body.contains("AAEC"))
     }
