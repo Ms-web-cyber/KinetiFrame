@@ -100,28 +100,32 @@ internal object RigBuilder {
         val rot = metrics.restRotations
 
         val bones = linkedMapOf<String, BoneNode>()
-        fun bone(
-            id: String,
-            name: String,
-            parent: String?,
+        fun rest(
             length: Float,
             x: Float,
             y: Float,
             rotation: Float,
-            order: Int,
             ikRoot: String? = null,
+        ): BoneRest = BoneRest(length, Transform(x = x, y = y, rotationDegrees = rotation), ikRoot)
+
+        fun bone(
+            id: String,
+            name: String,
+            parent: String?,
+            rest: BoneRest,
+            order: Int,
         ) {
             bones[id] = BoneNode(
                 hierarchy = BoneHierarchy(id, name, parent),
-                rest = BoneRest(length, Transform(x = x, y = y, rotationDegrees = rotation), ikRoot),
+                rest = rest,
                 display = BoneDisplay(drawOrder = order),
             )
         }
 
-        bone("torso", "Torso", null, torso, originX, originY, rot.getValue("torso"), 0)
-        bone("head", "Head", "torso", head, torso, 0f, rot.getValue("head"), 1)
-        bone("eyes", "Eyes", "head", 1f, head * 0.54f, 0f, rot.getValue("eyes"), 2)
-        bone("mouth", "Mouth", "head", 1f, head * 0.38f, 0f, rot.getValue("mouth"), 3)
+        bone("torso", "Torso", null, rest(torso, originX, originY, rot.getValue("torso")), 0)
+        bone("head", "Head", "torso", rest(head, torso, 0f, rot.getValue("head")), 1)
+        bone("eyes", "Eyes", "head", rest(1f, head * 0.54f, 0f, rot.getValue("eyes")), 2)
+        bone("mouth", "Mouth", "head", rest(1f, head * 0.38f, 0f, rot.getValue("mouth")), 3)
 
         for ((side, sign) in listOf("left" to -1f, "right" to 1f)) {
             val label = if (side == "left") "Left" else "Right"
@@ -133,12 +137,12 @@ internal object RigBuilder {
             val thighId = "${side}_thigh"
             val shinId = "${side}_shin"
             val footId = "${side}_foot"
-            bone(upper, "$label Upper Arm", "torso", upperArm, shoulderUp, sign * shoulderSide, rot.getValue(upper), armOrder)
-            bone(lower, "$label Forearm", upper, forearm, upperArm, 0f, rot.getValue(lower), armOrder + 1, upper)
-            bone(palm, "$label Hand", lower, hand, forearm, 0f, rot.getValue(palm), armOrder + 2)
-            bone(thighId, "$label Thigh", "torso", thigh, 0f, sign * hipSide, rot.getValue(thighId), legOrder)
-            bone(shinId, "$label Shin", thighId, shin, thigh, 0f, rot.getValue(shinId), legOrder + 1, thighId)
-            bone(footId, "$label Foot", shinId, foot, shin, 0f, rot.getValue(footId), legOrder + 2)
+            bone(upper, "$label Upper Arm", "torso", rest(upperArm, shoulderUp, sign * shoulderSide, rot.getValue(upper)), armOrder)
+            bone(lower, "$label Forearm", upper, rest(forearm, upperArm, 0f, rot.getValue(lower), upper), armOrder + 1)
+            bone(palm, "$label Hand", lower, rest(hand, forearm, 0f, rot.getValue(palm)), armOrder + 2)
+            bone(thighId, "$label Thigh", "torso", rest(thigh, 0f, sign * hipSide, rot.getValue(thighId)), legOrder)
+            bone(shinId, "$label Shin", thighId, rest(shin, thigh, 0f, rot.getValue(shinId), thighId), legOrder + 1)
+            bone(footId, "$label Foot", shinId, rest(foot, shin, 0f, rot.getValue(footId)), legOrder + 2)
         }
 
         return RigBuild(

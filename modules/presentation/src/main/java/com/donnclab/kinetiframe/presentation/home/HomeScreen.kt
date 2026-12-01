@@ -315,7 +315,10 @@ private fun HomeTopBar(
     if (!searchActive) {
         AppBrandBar {
             IconButton(onClick = onStoryStudio) {
-                Icon(Icons.Filled.AutoAwesome, contentDescription = "AI Story Studio")
+                Icon(
+                    Icons.Filled.AutoAwesome,
+                    contentDescription = stringResource(R.string.home_ai_story_studio),
+                )
             }
             IconButton(onClick = onSearchToggle) { Icon(Icons.Filled.Search, stringResource(R.string.action_search)) }
             IconButton(onClick = onImportClick) { Icon(Icons.Filled.FileOpen, stringResource(R.string.import_title)) }

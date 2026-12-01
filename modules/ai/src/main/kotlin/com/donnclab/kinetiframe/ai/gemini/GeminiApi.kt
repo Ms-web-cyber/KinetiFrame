@@ -79,6 +79,19 @@ internal data class GeminiResponse(
     val promptFeedback: GeminiPromptFeedback? = null,
 )
 
+/** Image payload sent with a multimodal Gemini prompt. */
+class GeminiImage(
+    val bytes: ByteArray,
+    val mimeType: String,
+)
+
+/** Sampling and output formatting options for a Gemini prompt. */
+data class GeminiPromptOptions(
+    val temperature: Float = 0.4f,
+    val maxOutputTokens: Int = 4096,
+    val jsonResponse: Boolean = true,
+)
+
 /**
  * One Gemini endpoint, shared by every capability: text JSON, vision and image generation all post
  * `contents` to `:generateContent` and read parts back. The API key travels in a header, never the
@@ -116,26 +129,23 @@ class GeminiApi(
      */
     suspend fun generateWithImage(
         prompt: String,
-        image: ByteArray,
-        mimeType: String,
+        image: GeminiImage,
         system: String? = null,
-        temperature: Float = 0.4f,
-        maxOutputTokens: Int = 4096,
-        jsonResponse: Boolean = true,
+        options: GeminiPromptOptions = GeminiPromptOptions(),
     ): String = generate(
         parts = listOf(
             GeminiPart(text = prompt),
             GeminiPart(
                 inlineData = GeminiInlineData(
-                    mimeType = mimeType,
-                    data = Base64.getEncoder().encodeToString(image),
+                    mimeType = image.mimeType,
+                    data = Base64.getEncoder().encodeToString(image.bytes),
                 ),
             ),
         ),
         system = system,
-        temperature = temperature,
-        maxOutputTokens = maxOutputTokens,
-        jsonResponse = jsonResponse,
+        temperature = options.temperature,
+        maxOutputTokens = options.maxOutputTokens,
+        jsonResponse = options.jsonResponse,
     )
 
     /** Generates one PNG image. Gemini 2.5 Flash Image returns it as an inline data part. */

@@ -1261,4 +1261,5 @@
     <string name="story_studio_generate_ai_needs_key">AI episode banao (key chahiye)</string>
     <string name="story_studio_generate_demo">Offline demo episode banao</string>
     <string name="story_studio_footer">Offline demo: 24 second, 2 characters, 4 Hindi lines. AI path Gemini se screenplay likhwata hai aur ElevenLabs / OpenAI / Gemini / device TTS se awaazein deta hai.</string>
+    <string name="home_ai_story_studio">AI Story Studio</string>
 </resources>

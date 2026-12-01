@@ -24,9 +24,10 @@ import com.donnclab.kinetiframe.director.style.FlatStylePresets
 object DemoEpisodeFactory {
     const val PROJECT_ID = "story-sooraj-ki-chitthi"
     const val TOTAL_FRAMES = 288
+    private const val DEMO_TITLE = "Sooraj ki Chitthi"
 
     val request: StoryRequest = StoryRequest(
-        title = "Sooraj ki Chitthi",
+        title = DEMO_TITLE,
         logline = "Ek chhoti bachchi apne papa se poochti hai ki sooraj roz chhup kyun jaata hai.",
         language = StoryLanguage.HINDI,
         targetSeconds = 24,

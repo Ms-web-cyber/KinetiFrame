@@ -36,10 +36,9 @@ class GeminiStyleReader(
         val api = GeminiApi(http = http, apiKey = apiKey, model = model)
         val text = api.generateWithImage(
             prompt = prompt(displayName),
-            image = image,
-            mimeType = mimeType,
+            image = GeminiImage(bytes = image, mimeType = mimeType),
             system = SYSTEM,
-            jsonResponse = true,
+            options = GeminiPromptOptions(jsonResponse = true),
         )
         val dto = try {
             json.decodeFromString(StyleDto.serializer(), AiJson.extractObject(text))
