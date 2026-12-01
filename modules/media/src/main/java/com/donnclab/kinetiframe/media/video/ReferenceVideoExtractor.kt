@@ -114,5 +114,3 @@ class ReferenceVideoExtractor(private val maxEdge: Int = 1024) {
         return output.toByteArray()
     }
 }
-EOF
-echo done
