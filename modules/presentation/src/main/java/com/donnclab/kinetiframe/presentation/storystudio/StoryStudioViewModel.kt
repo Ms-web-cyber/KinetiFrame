@@ -151,7 +151,7 @@ class StoryStudioViewModel(private val studio: StoryStudioService) : ViewModel()
 
             StoryStudioIntent.GenerateDemo -> generateDemo()
 
-            is StoryStudioIntent.GenerateVoice -> generateVoice()
+            StoryStudioIntent.GenerateVoice -> generateVoice()
 
             StoryStudioIntent.DismissError -> _state.update { it.copy(error = null) }
         }
@@ -205,7 +205,7 @@ class StoryStudioViewModel(private val studio: StoryStudioService) : ViewModel()
 
     private fun generateVoice() {
         val current = _state.value
-        validate(current, needsKey = true)?.let { message ->
+        validate(current, needsKey = current.voiceProvider == VoiceProvider.GEMINI)?.let { message ->
             _state.update { it.copy(error = message) }
             return
         }
@@ -220,11 +220,15 @@ class StoryStudioViewModel(private val studio: StoryStudioService) : ViewModel()
         }
     }
 
-    private suspend fun finishVoice(result: StoreResult<ByteArray>) {
+    private fun finishVoice(result: StoreResult<ByteArray>) {
         when (result) {
             is StoreResult.Value -> _state.update {
-                it.copy(generating = false, status = null)
+                it.copy(
+                    generating = false,
+                    status = "Aawaaz generate ho gayi (${result.value.size} bytes).",
+                )
             }
+
             is StoreResult.Failure -> _state.update {
                 it.copy(generating = false, status = null, error = "Aawaaz save nahi hui: ${result.message}")
             }

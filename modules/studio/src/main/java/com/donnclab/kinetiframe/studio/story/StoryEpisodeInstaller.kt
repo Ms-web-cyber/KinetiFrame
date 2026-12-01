@@ -16,6 +16,7 @@ import com.donnclab.kinetiframe.director.episode.AssembledEpisode
 import com.donnclab.kinetiframe.director.episode.EpisodePlan
 import com.donnclab.kinetiframe.director.episode.ProjectAssembler
 import com.donnclab.kinetiframe.director.story.Emotion
+import com.donnclab.kinetiframe.director.story.VoiceProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -41,6 +42,16 @@ class StoryEpisodeInstaller(
     suspend fun install(plan: EpisodePlan): StoreResult<AssembledEpisode> = withContext(Dispatchers.IO) {
         runCatching { installValue(plan) }
             .fold({ StoreResult.Value(it) }, { StoreResult.Failure(StoreFailure.PROJECT_NOT_CREATED, it) })
+    }
+
+    internal suspend fun renderVoice(text: String, voice: VoiceProfile): ByteArray = withContext(Dispatchers.IO) {
+        val tempFile = File.createTempFile("kinetiframe-voice-", ".wav")
+        try {
+            voices.synthesize(text, voice, tempFile)
+            tempFile.readBytes()
+        } finally {
+            tempFile.delete()
+        }
     }
 
     private suspend fun installValue(plan: EpisodePlan): AssembledEpisode {

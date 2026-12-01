@@ -6,6 +6,9 @@ import com.donnclab.kinetiframe.ai.AiCredentials
 import com.donnclab.kinetiframe.ai.gemini.GeminiStoryBrain
 import com.donnclab.kinetiframe.ai.gemini.GeminiStyleReader
 import com.donnclab.kinetiframe.ai.net.AiHttp
+import com.donnclab.kinetiframe.ai.voice.ElevenLabsVoiceRenderer
+import com.donnclab.kinetiframe.ai.voice.GeminiVoiceRenderer
+import com.donnclab.kinetiframe.ai.voice.OpenAiVoiceRenderer
 import com.donnclab.kinetiframe.core.contracts.StoreFailure
 import com.donnclab.kinetiframe.core.contracts.StoreResult
 import com.donnclab.kinetiframe.director.episode.AssembledEpisode
@@ -15,6 +18,7 @@ import com.donnclab.kinetiframe.director.story.StoryRequest
 import com.donnclab.kinetiframe.director.story.StyleLearning
 import com.donnclab.kinetiframe.director.story.TasteProfile
 import com.donnclab.kinetiframe.director.story.VoiceCaster
+import com.donnclab.kinetiframe.director.story.VoiceProfile
 import com.donnclab.kinetiframe.director.story.VoiceProvider
 import com.donnclab.kinetiframe.director.style.FlatStylePresets
 import com.donnclab.kinetiframe.director.style.StyleProfile
@@ -124,29 +128,39 @@ class StoryStudioService(
         provider: VoiceProvider,
         story: String,
     ): StoreResult<ByteArray> {
-        val key = credentials.load().gemini
-        if (key.isBlank() && provider != VoiceProvider.DEVICE) {
+        val text = story.trim()
+        if (text.isBlank()) {
             return StoreResult.Failure(
                 StoreFailure.PROJECT_NOT_CREATED,
-                IllegalStateException("Gemini API key set nahi hai. Voice generation ke liye key chahiye."),
+                IllegalArgumentException("Pehle apni kahani ya idea likho."),
+            )
+        }
+        val key = credentials.load().forProvider(provider)
+        if (provider != VoiceProvider.DEVICE && key.isBlank()) {
+            return StoreResult.Failure(
+                StoreFailure.PROJECT_NOT_CREATED,
+                IllegalStateException("${provider.name} API key set nahi hai. Voice generation ke liye key chahiye."),
             )
         }
         return try {
-            val apiKey = if (provider == VoiceProvider.DEVICE) {
-                ""  // device TTS doesn't need a key
-            } else {
-                key
+            val voiceProfile = VoiceProfile(
+                provider = provider,
+                style = style.displayName.take(80),
+            )
+            val audio = when (provider) {
+                VoiceProvider.GEMINI ->
+                    GeminiVoiceRenderer(http = http, apiKey = key).render(text, voiceProfile)
+
+                VoiceProvider.ELEVENLABS ->
+                    ElevenLabsVoiceRenderer(http = http, apiKey = key).render(text, voiceProfile)
+
+                VoiceProvider.OPENAI ->
+                    OpenAiVoiceRenderer(http = http, apiKey = key).render(text, voiceProfile)
+
+                VoiceProvider.DEVICE ->
+                    installer.renderVoice(text, voiceProfile)
             }
-            val brain = GeminiVoiceRenderer(http = http, apiKey = apiKey)
-            val voiceProfile = VoiceProfile(style = when (provider) {
-                VoiceProvider.ELEVENLABS -> "elevenlabs_default"
-                VoiceProvider.OPENAI -> "openai_default"
-                VoiceProvider.GEMINI -> "gemini_default"
-                VoiceProvider.DEVICE -> ""
-                else -> ""
-            })
-            val voice = brain.render(story, voiceProfile)
-            StoreResult.Value(voice.pcm)
+            StoreResult.Value(audio)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
