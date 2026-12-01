@@ -66,6 +66,7 @@ sealed interface StoryStudioIntent {
     data class SaveNote(val note: String) : StoryStudioIntent
     data object Generate : StoryStudioIntent
     data object GenerateDemo : StoryStudioIntent
+    data object GenerateVoice : StoryStudioIntent
     data object DismissError : StoryStudioIntent
 }
 
@@ -150,6 +151,8 @@ class StoryStudioViewModel(private val studio: StoryStudioService) : ViewModel()
 
             StoryStudioIntent.GenerateDemo -> generateDemo()
 
+            is StoryStudioIntent.GenerateVoice -> generateVoice()
+
             StoryStudioIntent.DismissError -> _state.update { it.copy(error = null) }
         }
     }
@@ -197,6 +200,34 @@ class StoryStudioViewModel(private val studio: StoryStudioService) : ViewModel()
                 studio.demo(current.style, current.voiceProvider)
             }
             finish(result)
+        }
+    }
+
+    private fun generateVoice() {
+        val current = _state.value
+        validate(current, needsKey = true)?.let { message ->
+            _state.update { it.copy(error = message) }
+            return
+        }
+        _state.update {
+            it.copy(generating = true, error = null, status = "Aawaaz generate ki ja rahi hai…")
+        }
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                studio.generateVoice(current.style, current.voiceProvider, current.story)
+            }
+            finishVoice(result)
+        }
+    }
+
+    private suspend fun finishVoice(result: StoreResult<ByteArray>) {
+        when (result) {
+            is StoreResult.Value -> _state.update {
+                it.copy(generating = false, status = null)
+            }
+            is StoreResult.Failure -> _state.update {
+                it.copy(generating = false, status = null, error = "Aawaaz save nahi hui: ${result.message}")
+            }
         }
     }
 

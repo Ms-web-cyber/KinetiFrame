@@ -262,6 +262,19 @@ private fun StoryStudioScreen(state: StoryStudioState, onIntent: (StoryStudioInt
                     },
                 )
             }
+
+            // NEW: Generate Voice button - converts current story dialogue to TTS
+            OutlinedButton(
+                onClick = { onIntent(StoryStudioIntent.GenerateVoice) },
+                enabled = !state.generating && state.story.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (state.hasGeminiKey || state.voiceProvider != VoiceProvider.DEVICE) {
+                    Text(stringResource(R.string.story_studio_generate_voice))
+                } else {
+                    Text(stringResource(R.string.story_studio_generate_voice_needs_key))
+                }
+            }
             OutlinedButton(
                 onClick = { onIntent(StoryStudioIntent.GenerateDemo) },
                 enabled = state.canGenerate,

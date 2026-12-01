@@ -118,6 +118,42 @@ class StoryStudioService(
         }
     }
 
+    /** Generates TTS audio for the current story using the selected voice provider. */
+    suspend fun generateVoice(
+        style: StyleProfile,
+        provider: VoiceProvider,
+        story: String,
+    ): StoreResult<ByteArray> {
+        val key = credentials.load().gemini
+        if (key.isBlank() && provider != VoiceProvider.DEVICE) {
+            return StoreResult.Failure(
+                StoreFailure.PROJECT_NOT_CREATED,
+                IllegalStateException("Gemini API key set nahi hai. Voice generation ke liye key chahiye."),
+            )
+        }
+        return try {
+            val apiKey = if (provider == VoiceProvider.DEVICE) {
+                ""  // device TTS doesn't need a key
+            } else {
+                key
+            }
+            val brain = GeminiVoiceRenderer(http = http, apiKey = apiKey)
+            val voiceProfile = VoiceProfile(style = when (provider) {
+                VoiceProvider.ELEVENLABS -> "elevenlabs_default"
+                VoiceProvider.OPENAI -> "openai_default"
+                VoiceProvider.GEMINI -> "gemini_default"
+                VoiceProvider.DEVICE -> ""
+                else -> ""
+            })
+            val voice = brain.render(story, voiceProfile)
+            StoreResult.Value(voice.pcm)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            StoreResult.Failure(StoreFailure.PROJECT_NOT_CREATED, error)
+        }
+    }
+
     /**
      * Extracts a reusable style card from a reference image. Full video-to-animation keeps the same
      * entry point: the caller supplies the keyframe it chose, so a later video extractor only adds
