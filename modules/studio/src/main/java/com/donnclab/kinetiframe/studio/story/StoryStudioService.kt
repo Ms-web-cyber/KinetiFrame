@@ -123,11 +123,7 @@ class StoryStudioService(
     }
 
     /** Generates TTS audio for the current story using the selected voice provider. */
-    suspend fun generateVoice(
-        style: StyleProfile,
-        provider: VoiceProvider,
-        story: String,
-    ): StoreResult<ByteArray> {
+    suspend fun generateVoice(style: StyleProfile, provider: VoiceProvider, story: String): StoreResult<ByteArray> {
         val text = story.trim()
         if (text.isBlank()) {
             return StoreResult.Failure(
