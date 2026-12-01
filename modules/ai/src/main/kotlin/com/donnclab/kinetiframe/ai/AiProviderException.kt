@@ -7,12 +7,8 @@ import com.donnclab.kinetiframe.ai.net.AiHttpResponse
  * A provider call failed. The message is written for the story screen: it names the provider and
  * keeps only a short server reason, never a request body or an API key.
  */
-class AiProviderException(
-    val provider: String,
-    val statusCode: Int?,
-    message: String,
-    cause: Throwable? = null,
-) : Exception(message, cause)
+class AiProviderException(val provider: String, val statusCode: Int?, message: String, cause: Throwable? = null) :
+    Exception(message, cause)
 
 /** Turns a failed HTTP response into a typed error, keeping any readable provider reason. */
 fun requireSuccess(provider: String, response: AiHttpResponse): AiHttpResponse {

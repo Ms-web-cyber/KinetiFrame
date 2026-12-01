@@ -37,11 +37,7 @@ class GeminiStoryBrain(
         isLenient = true
     }
 
-    override suspend fun draft(
-        request: StoryRequest,
-        style: StyleProfile,
-        taste: TasteProfile,
-    ): StoryDraft {
+    override suspend fun draft(request: StoryRequest, style: StyleProfile, taste: TasteProfile): StoryDraft {
         val api = GeminiApi(http = http, apiKey = apiKey, model = model)
         val text = api.generateText(
             prompt = prompt(request, style, taste),
@@ -56,6 +52,7 @@ class GeminiStoryBrain(
         val language = when (request.language) {
             StoryLanguage.HINDI ->
                 "Write every spoken line in natural Hindi using Devanagari script. Keep action lines in simple Hinglish."
+
             StoryLanguage.HINGLISH ->
                 "Write every spoken line in Hinglish (Hindi in Roman letters) with common English words. Keep it easy for a Hindi TTS voice to read."
         }
@@ -138,7 +135,13 @@ class GeminiStoryBrain(
                 },
             )
         }.filter { scene -> scene.shots.any { it.dialogue.isNotEmpty() } }
-        if (scripted.isEmpty()) throw AiProviderException("Gemini", null, "Gemini ki story mein koi dialogue nahi bacha.")
+        if (scripted.isEmpty()) {
+            throw AiProviderException(
+                "Gemini",
+                null,
+                "Gemini ki story mein koi dialogue nahi bacha.",
+            )
+        }
         if (scripted.flatMap { it.shots }.flatMap { it.dialogue }.isEmpty()) {
             throw AiProviderException("Gemini", null, "Gemini ki story khaali hai.")
         }
@@ -200,10 +203,7 @@ class GeminiStoryBrain(
     }
 
     @Serializable
-    private data class StoryDraftDto(
-        val cast: List<CastDto> = emptyList(),
-        val scenes: List<SceneDto> = emptyList(),
-    )
+    private data class StoryDraftDto(val cast: List<CastDto> = emptyList(), val scenes: List<SceneDto> = emptyList())
 
     @Serializable
     private data class CastDto(

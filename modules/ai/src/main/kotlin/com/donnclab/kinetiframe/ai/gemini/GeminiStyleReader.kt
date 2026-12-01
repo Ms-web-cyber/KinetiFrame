@@ -23,7 +23,10 @@ class GeminiStyleReader(
     private val apiKey: String,
     private val model: String = "gemini-2.5-flash",
 ) : StyleReader {
-    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+    }
 
     override suspend fun read(
         image: ByteArray,
@@ -43,7 +46,12 @@ class GeminiStyleReader(
         val dto = try {
             json.decodeFromString(StyleDto.serializer(), AiJson.extractObject(text))
         } catch (error: Exception) {
-            throw AiProviderException("Gemini", null, "Reference ka style samajh nahi aaya. Doosri photo try karo.", error)
+            throw AiProviderException(
+                "Gemini",
+                null,
+                "Reference ka style samajh nahi aaya. Doosri photo try karo.",
+                error,
+            )
         }
         return dto.toProfile(base, displayName)
     }
@@ -194,10 +202,8 @@ private fun styleSlug(value: String): String = value.lowercase()
     .ifBlank { "style" }
 
 /** Generates a still illustration (character sheet or background plate) as PNG bytes. */
-class GeminiImagePainter(
-    private val http: AiHttp,
-    private val apiKey: String,
-) : com.donnclab.kinetiframe.director.story.ImagePainter {
+class GeminiImagePainter(private val http: AiHttp, private val apiKey: String) :
+    com.donnclab.kinetiframe.director.story.ImagePainter {
     override suspend fun paint(prompt: String, width: Int, height: Int): ByteArray {
         val api = GeminiApi(http = http, apiKey = apiKey)
         return api.generateImage(

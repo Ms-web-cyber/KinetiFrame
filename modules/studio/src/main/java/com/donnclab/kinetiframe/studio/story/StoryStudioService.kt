@@ -61,7 +61,10 @@ class StoryStudioService(
      * phone without a key still produces actors, distinct Hindi voices, camera and an exportable
      * project -- and the user can try any learned or preset style.
      */
-    suspend fun demo(style: StyleProfile, provider: VoiceProvider = VoiceProvider.DEVICE): StoreResult<AssembledEpisode> {
+    suspend fun demo(
+        style: StyleProfile,
+        provider: VoiceProvider = VoiceProvider.DEVICE,
+    ): StoreResult<AssembledEpisode> {
         val base = DemoEpisodeFactory.request
         val cast = if (provider == VoiceProvider.DEVICE) {
             base.cast
@@ -144,7 +147,5 @@ class StoryStudioService(
         }
     }
 
-    private suspend fun install(plan: com.donnclab.kinetiframe.director.episode.EpisodePlan) =
-        installer.install(plan)
-
+    private suspend fun install(plan: com.donnclab.kinetiframe.director.episode.EpisodePlan) = installer.install(plan)
 }

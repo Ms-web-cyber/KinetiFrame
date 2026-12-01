@@ -23,7 +23,9 @@ import java.util.UUID
  * unreachable. The engine is kept alive between lines because creating it costs a second; calls are
  * serialised because the platform renders one utterance at a time.
  */
-class DeviceHindiVoiceSynthesizer(context: Context) : HindiVoiceSynthesizer, Closeable {
+class DeviceHindiVoiceSynthesizer(context: Context) :
+    HindiVoiceSynthesizer,
+    Closeable {
     private val appContext = context.applicationContext
     private val initMutex = Mutex()
     private val utteranceMutex = Mutex()
@@ -80,7 +82,9 @@ class DeviceHindiVoiceSynthesizer(context: Context) : HindiVoiceSynthesizer, Clo
             }
             val locale = when {
                 tts.isLanguageAvailable(Locale("hi", "IN")) >= TextToSpeech.LANG_AVAILABLE -> Locale("hi", "IN")
+
                 tts.isLanguageAvailable(Locale("hi")) >= TextToSpeech.LANG_AVAILABLE -> Locale("hi")
+
                 else -> {
                     tts.shutdown()
                     throw IOException("This device has no Hindi voice installed")

@@ -96,8 +96,11 @@ object BackdropPainter {
     private fun polygonPath(shape: BackdropPolygon, width: Float, height: Float): Path {
         val path = Path()
         shape.points.forEachIndexed { index, point ->
-            if (index == 0) path.moveTo(point.x * width, point.y * height)
-            else path.lineTo(point.x * width, point.y * height)
+            if (index == 0) {
+                path.moveTo(point.x * width, point.y * height)
+            } else {
+                path.lineTo(point.x * width, point.y * height)
+            }
         }
         path.close()
         return path
@@ -106,8 +109,11 @@ object BackdropPainter {
     private fun strokePath(shape: BackdropStroke, width: Float, height: Float): Path {
         val path = Path()
         shape.points.forEachIndexed { index, point ->
-            if (index == 0) path.moveTo(point.x * width, point.y * height)
-            else path.lineTo(point.x * width, point.y * height)
+            if (index == 0) {
+                path.moveTo(point.x * width, point.y * height)
+            } else {
+                path.lineTo(point.x * width, point.y * height)
+            }
         }
         return path
     }

@@ -66,6 +66,7 @@ object StyleLearning {
         val adjustment = taste.adjustments[profile.id] ?: return profile
         val palettes = when {
             adjustment.paletteOrder.isEmpty() -> profile.palettes
+
             else -> {
                 val ordered = adjustment.paletteOrder.filter { it in profile.palettes.indices }.distinct()
                     .map { profile.palettes[it] }
@@ -87,20 +88,19 @@ object StyleLearning {
             updatedAtEpochMs = nowEpochMs,
         )
 
-    fun learn(style: StyleProfile, taste: TasteProfile, from: StyleProfile, nowEpochMs: Long): TasteProfile =
-        record(
-            style = style,
-            taste = taste,
-            adjustment = StyleAdjustment(
-                lineWidth = from.lineWidth.takeIf { it != style.lineWidth },
-                backgroundComplexity = from.backgroundComplexity.takeIf { it != style.backgroundComplexity },
-                motion = from.motion.takeIf { it != style.motion },
-                paletteOrder = from.palettes.mapNotNull { palette ->
-                    style.palettes.indexOfFirst { paletteKey(it) == paletteKey(palette) }.takeIf { it >= 0 }
-                },
-            ),
-            nowEpochMs = nowEpochMs,
-        )
+    fun learn(style: StyleProfile, taste: TasteProfile, from: StyleProfile, nowEpochMs: Long): TasteProfile = record(
+        style = style,
+        taste = taste,
+        adjustment = StyleAdjustment(
+            lineWidth = from.lineWidth.takeIf { it != style.lineWidth },
+            backgroundComplexity = from.backgroundComplexity.takeIf { it != style.backgroundComplexity },
+            motion = from.motion.takeIf { it != style.motion },
+            paletteOrder = from.palettes.mapNotNull { palette ->
+                style.palettes.indexOfFirst { paletteKey(it) == paletteKey(palette) }.takeIf { it >= 0 }
+            },
+        ),
+        nowEpochMs = nowEpochMs,
+    )
 
     /** Keeps the newest eight reference styles; an older one is dropped rather than growing forever. */
     fun rememberStyle(taste: TasteProfile, style: StyleProfile, nowEpochMs: Long): TasteProfile {

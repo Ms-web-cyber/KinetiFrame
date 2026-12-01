@@ -18,7 +18,9 @@ object CharacterDesigner {
     fun design(brief: CharacterBrief, style: StyleProfile, index: Int, seed: Int = 1): CharacterDesign {
         val random = Random(brief.id.hashCode() * 31 + seed * 17 + index)
         val words = (brief.role + " " + brief.personality + " " + brief.displayName).lowercase()
-        val child = (brief.ageHint ?: 30) <= 14 || listOf("bachcha", "bachchi", "beta", "beti", "child", "kid").any { it in words }
+        val child =
+            (brief.ageHint ?: 30) <= 14 ||
+                listOf("bachcha", "bachchi", "beta", "beti", "child", "kid").any { it in words }
         val elder = (brief.ageHint ?: 30) >= 58 || listOf("dadi", "dada", "nani", "nana", "elder").any { it in words }
         val height = when {
             child -> 0.82f + random.nextFloat() * 0.07f
@@ -41,8 +43,14 @@ object CharacterDesigner {
         )
         val hair = when {
             child -> listOf(HairStyle.BOB, HairStyle.SHORT, HairStyle.CURLY, HairStyle.LONG)[random.nextInt(4)]
-            "mother" in words || "maa" in words || "mummy" in words -> listOf(HairStyle.BUN, HairStyle.LONG)[random.nextInt(2)]
+
+            "mother" in words || "maa" in words || "mummy" in words -> listOf(
+                HairStyle.BUN,
+                HairStyle.LONG,
+            )[random.nextInt(2)]
+
             "father" in words || "papa" in words -> HairStyle.SHORT
+
             else -> listOf(HairStyle.SHORT, HairStyle.BOB, HairStyle.LONG, HairStyle.BUN)[random.nextInt(4)]
         }
         val outfit = when {

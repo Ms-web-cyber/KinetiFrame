@@ -2,13 +2,13 @@ package com.donnclab.kinetiframe
 
 import android.content.Context
 import com.donnclab.kinetiframe.actors.data.ActorArtworkStore
-import com.donnclab.kinetiframe.ai.net.HttpUrlConnectionAiHttp
 import com.donnclab.kinetiframe.actors.data.ActorBundleRepository
 import com.donnclab.kinetiframe.actors.data.ActorPresetRepository
 import com.donnclab.kinetiframe.actors.data.ActorRepository
 import com.donnclab.kinetiframe.actors.data.PerformanceRepository
 import com.donnclab.kinetiframe.actors.domain.PerformanceChoices
 import com.donnclab.kinetiframe.actors.render.ActorRendering
+import com.donnclab.kinetiframe.ai.net.HttpUrlConnectionAiHttp
 import com.donnclab.kinetiframe.data.db.AppDatabase
 import com.donnclab.kinetiframe.data.diagnostics.CrashReportStore
 import com.donnclab.kinetiframe.data.project.ProjectRepository

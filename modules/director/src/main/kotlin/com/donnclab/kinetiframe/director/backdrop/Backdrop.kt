@@ -49,27 +49,14 @@ data class BackdropEllipse(
 
 @Serializable
 @SerialName("polygon")
-data class BackdropPolygon(
-    val points: List<UnitPoint>,
-    val fill: String,
-    val alpha: Float = 1f,
-) : BackdropShape
+data class BackdropPolygon(val points: List<UnitPoint>, val fill: String, val alpha: Float = 1f) : BackdropShape
 
 @Serializable
 @SerialName("stroke")
-data class BackdropStroke(
-    val points: List<UnitPoint>,
-    val color: String,
-    val width: Float,
-) : BackdropShape
+data class BackdropStroke(val points: List<UnitPoint>, val color: String, val width: Float) : BackdropShape
 
 @Serializable
-data class Backdrop(
-    val skyTop: String,
-    val skyBottom: String,
-    val shapes: List<BackdropShape>,
-    val seed: Int,
-) {
+data class Backdrop(val skyTop: String, val skyBottom: String, val shapes: List<BackdropShape>, val seed: Int) {
     init {
         require(COLOUR.matches(skyTop) && COLOUR.matches(skyBottom)) { "Backdrop sky must be #RRGGBB" }
         require(shapes.size <= 256) { "A backdrop supports at most 256 shapes" }
@@ -79,14 +66,17 @@ data class Backdrop(
                     require(COLOUR.matches(shape.fill)) { "Backdrop colour must be #RRGGBB" }
                     require(shape.width > 0f && shape.height > 0f) { "Backdrop rectangle needs a size" }
                 }
+
                 is BackdropEllipse -> {
                     require(COLOUR.matches(shape.fill)) { "Backdrop colour must be #RRGGBB" }
                     require(shape.width > 0f && shape.height > 0f) { "Backdrop ellipse needs a size" }
                 }
+
                 is BackdropPolygon -> {
                     require(COLOUR.matches(shape.fill)) { "Backdrop colour must be #RRGGBB" }
                     require(shape.points.size in 3..64) { "Backdrop polygon needs 3–64 points" }
                 }
+
                 is BackdropStroke -> {
                     require(COLOUR.matches(shape.color)) { "Backdrop colour must be #RRGGBB" }
                     require(shape.points.size in 2..64) { "Backdrop stroke needs 2–64 points" }
@@ -139,7 +129,10 @@ object BackdropComposer {
             fill = palette.distant,
         )
         shapes += hill(
-            points = listOf(0f, 0.76f, 0.12f, 0.7f, 0.28f, 0.76f, 0.42f, 0.72f, 0.55f, 0.78f, 0.72f, 0.73f, 0.88f, 0.78f, 1f, 0.74f),
+            points = listOf(
+                0f, 0.76f, 0.12f, 0.7f, 0.28f, 0.76f, 0.42f, 0.72f,
+                0.55f, 0.78f, 0.72f, 0.73f, 0.88f, 0.78f, 1f, 0.74f,
+            ),
             base = 0.79f,
             fill = palette.distantShadow,
         )

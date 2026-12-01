@@ -14,12 +14,7 @@ import kotlin.math.roundToInt
  * the ranges around it.
  */
 object CameraPlanner {
-    fun plan(
-        shotSeconds: List<Float>,
-        fps: Int,
-        hints: List<String> = emptyList(),
-        seed: Int = 1,
-    ): List<CameraShot> {
+    fun plan(shotSeconds: List<Float>, fps: Int, hints: List<String> = emptyList(), seed: Int = 1): List<CameraShot> {
         require(shotSeconds.isNotEmpty()) { "A camera plan needs at least one shot" }
         require(fps in 1..30) { "Invalid project FPS" }
         var cursor = 0f

@@ -79,9 +79,7 @@ sealed interface StoryStudioEffect {
  * to open the saved project. Without a key the offline demo still works, so the screen is never a
  * dead end.
  */
-class StoryStudioViewModel(
-    private val studio: StoryStudioService,
-) : ViewModel() {
+class StoryStudioViewModel(private val studio: StoryStudioService) : ViewModel() {
     private val _state = MutableStateFlow(StoryStudioState())
     val state = _state.asStateFlow()
 
@@ -106,7 +104,9 @@ class StoryStudioViewModel(
     fun handleIntent(intent: StoryStudioIntent) {
         when (intent) {
             is StoryStudioIntent.StoryChanged -> _state.update { it.copy(story = intent.story, error = null) }
+
             is StoryStudioIntent.TitleChanged -> _state.update { it.copy(title = intent.title, error = null) }
+
             is StoryStudioIntent.DurationSelected -> _state.update {
                 it.copy(targetSeconds = intent.seconds.coerceIn(5, 60))
             }
@@ -132,17 +132,24 @@ class StoryStudioViewModel(
             }
 
             is StoryStudioIntent.ArtModeSelected -> _state.update { it.copy(artMode = intent.mode) }
+
             is StoryStudioIntent.VoiceProviderSelected -> {
                 _state.update { it.copy(voiceProvider = intent.provider) }
                 rememberChoice(_state.value.style, intent.provider)
             }
 
             is StoryStudioIntent.ConsentChanged -> _state.update { it.copy(consentToExactCopy = intent.consented) }
+
             is StoryStudioIntent.LearnStyle -> learnStyle(intent.image, intent.mimeType)
+
             is StoryStudioIntent.SaveKeys -> saveKeys(intent)
+
             is StoryStudioIntent.SaveNote -> saveNote(intent.note)
+
             StoryStudioIntent.Generate -> generateEpisode()
+
             StoryStudioIntent.GenerateDemo -> generateDemo()
+
             StoryStudioIntent.DismissError -> _state.update { it.copy(error = null) }
         }
     }
@@ -290,23 +297,27 @@ class StoryStudioViewModel(
             ?: FlatStylePresets.FlipaClipFlat
     }
 
-    private fun titleOf(state: StoryStudioState): String =
-        state.title.trim()
-            .ifBlank { state.story.trim().lineSequence().firstOrNull().orEmpty().take(60) }
-            .ifBlank { "Meri Kahani" }
-            .take(80)
+    private fun titleOf(state: StoryStudioState): String = state.title.trim()
+        .ifBlank { state.story.trim().lineSequence().firstOrNull().orEmpty().take(60) }
+        .ifBlank { "Meri Kahani" }
+        .take(80)
 
     /** Rejects choices the current backend cannot honour yet, with a concrete next step. */
     private fun validate(state: StoryStudioState, needsKey: Boolean): String? = when {
         state.story.isBlank() -> "Pehle apni kahani ya idea likho."
+
         state.lookMode == CharacterLookMode.EXACT_COPY ->
             "Exact copy mode reference character art par kaam kar raha hai. Filhaal Style-inspired chuno."
+
         state.artMode == ArtMode.AI_ART ->
             "AI Art abhi vector path se wire ho raha hai. Filhaal vector drawing chuno."
+
         state.referenceMode == ReferenceVideoMode.FULL_CONVERSION ->
             "Poori video-to-animation abhi ban rahi hai. Style Only ya Story + Style chuno."
+
         needsKey && !state.hasGeminiKey ->
             "AI episode ke liye Gemini API key chahiye. Neeche keys section mein daalo, ya offline demo chalao."
+
         else -> null
     }
 

@@ -11,22 +11,13 @@ import java.util.Base64
 
 /** Gemini's wire shapes, kept private to this module. Only [GeminiApi] reads them. */
 @Serializable
-internal data class GeminiPart(
-    val text: String? = null,
-    val inlineData: GeminiInlineData? = null,
-)
+internal data class GeminiPart(val text: String? = null, val inlineData: GeminiInlineData? = null)
 
 @Serializable
-internal data class GeminiInlineData(
-    val mimeType: String,
-    val data: String,
-)
+internal data class GeminiInlineData(val mimeType: String, val data: String)
 
 @Serializable
-internal data class GeminiContent(
-    val role: String? = null,
-    val parts: List<GeminiPart> = emptyList(),
-)
+internal data class GeminiContent(val role: String? = null, val parts: List<GeminiPart> = emptyList())
 
 @Serializable
 internal data class GeminiGenerationConfig(
@@ -38,19 +29,13 @@ internal data class GeminiGenerationConfig(
 )
 
 @Serializable
-internal data class GeminiSpeechConfig(
-    val voiceConfig: GeminiVoiceConfig,
-)
+internal data class GeminiSpeechConfig(val voiceConfig: GeminiVoiceConfig)
 
 @Serializable
-internal data class GeminiVoiceConfig(
-    val prebuiltVoiceConfig: GeminiPrebuiltVoice,
-)
+internal data class GeminiVoiceConfig(val prebuiltVoiceConfig: GeminiPrebuiltVoice)
 
 @Serializable
-internal data class GeminiPrebuiltVoice(
-    val voiceName: String,
-)
+internal data class GeminiPrebuiltVoice(val voiceName: String)
 
 /** Raw 16-bit mono PCM plus the rate Gemini encoded it at. */
 internal class GeminiSpeech(val pcm: ByteArray, val sampleRate: Int)
@@ -63,15 +48,10 @@ internal data class GeminiRequest(
 )
 
 @Serializable
-internal data class GeminiCandidate(
-    val content: GeminiContent? = null,
-    val finishReason: String? = null,
-)
+internal data class GeminiCandidate(val content: GeminiContent? = null, val finishReason: String? = null)
 
 @Serializable
-internal data class GeminiPromptFeedback(
-    val blockReason: String? = null,
-)
+internal data class GeminiPromptFeedback(val blockReason: String? = null)
 
 @Serializable
 internal data class GeminiResponse(
@@ -80,10 +60,7 @@ internal data class GeminiResponse(
 )
 
 /** Image payload sent with a multimodal Gemini prompt. */
-class GeminiImage(
-    val bytes: ByteArray,
-    val mimeType: String,
-)
+class GeminiImage(val bytes: ByteArray, val mimeType: String)
 
 /** Sampling and output formatting options for a Gemini prompt. */
 data class GeminiPromptOptions(

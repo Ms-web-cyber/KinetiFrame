@@ -48,6 +48,7 @@ object HindiVisemes {
                 }
 
                 char == NUKTA -> index++
+
                 char == ANUSVARA || char == CANDRABINDU -> {
                     flushOnset(onset, null, out)
                     onset = null
@@ -73,7 +74,9 @@ object HindiVisemes {
                     val next = consonant(char)
                     onset = when {
                         onset == null -> next
+
                         lastWasVirama -> mergeOnset(onset, next)
+
                         else -> {
                             flushOnset(onset, null, out)
                             next
@@ -151,6 +154,7 @@ object HindiVisemes {
                 out += VisemeUnit(onset.viseme, 0.45f)
                 out += VisemeUnit(vowel ?: Viseme.AA, 0.55f)
             }
+
             else -> out += VisemeUnit(vowel ?: Viseme.AA, 1f)
         }
     }

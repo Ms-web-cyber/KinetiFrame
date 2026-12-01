@@ -8,10 +8,7 @@ import com.donnclab.kinetiframe.director.style.StyleProfile
  * style and character modes) stays with the caller, so the same draft can be recomposed at another
  * fps or with another voice provider without asking the model again.
  */
-data class StoryDraft(
-    val cast: List<CharacterBrief>,
-    val screenplay: Screenplay,
-) {
+data class StoryDraft(val cast: List<CharacterBrief>, val screenplay: Screenplay) {
     init {
         require(cast.isNotEmpty() && cast.size <= 8) { "A draft needs between 1 and 8 characters" }
         require(cast.map { it.id }.distinct().size == cast.size) { "Draft character IDs must be unique" }
@@ -30,11 +27,7 @@ data class StoryDraft(
  * studio only depends on this seam, so the offline path and the cloud path share every later step.
  */
 interface StoryBrain {
-    suspend fun draft(
-        request: StoryRequest,
-        style: StyleProfile,
-        taste: TasteProfile = TasteProfile(),
-    ): StoryDraft
+    suspend fun draft(request: StoryRequest, style: StyleProfile, taste: TasteProfile = TasteProfile()): StoryDraft
 }
 
 /**
@@ -43,12 +36,7 @@ interface StoryBrain {
  * the user's job, not the next module's.
  */
 interface StyleReader {
-    suspend fun read(
-        image: ByteArray,
-        mimeType: String,
-        displayName: String,
-        base: StyleProfile,
-    ): StyleProfile
+    suspend fun read(image: ByteArray, mimeType: String, displayName: String, base: StyleProfile): StyleProfile
 }
 
 /** Generates one still image (character sheet, backdrop plate) from a text prompt, as PNG bytes. */

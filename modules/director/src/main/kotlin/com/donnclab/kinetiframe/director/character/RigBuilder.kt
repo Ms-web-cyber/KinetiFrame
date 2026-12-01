@@ -100,21 +100,10 @@ internal object RigBuilder {
         val rot = metrics.restRotations
 
         val bones = linkedMapOf<String, BoneNode>()
-        fun rest(
-            length: Float,
-            x: Float,
-            y: Float,
-            rotation: Float,
-            ikRoot: String? = null,
-        ): BoneRest = BoneRest(length, Transform(x = x, y = y, rotationDegrees = rotation), ikRoot)
+        fun rest(length: Float, x: Float, y: Float, rotation: Float, ikRoot: String? = null): BoneRest =
+            BoneRest(length, Transform(x = x, y = y, rotationDegrees = rotation), ikRoot)
 
-        fun bone(
-            id: String,
-            name: String,
-            parent: String?,
-            rest: BoneRest,
-            order: Int,
-        ) {
+        fun bone(id: String, name: String, parent: String?, rest: BoneRest, order: Int) {
             bones[id] = BoneNode(
                 hierarchy = BoneHierarchy(id, name, parent),
                 rest = rest,
@@ -137,7 +126,13 @@ internal object RigBuilder {
             val thighId = "${side}_thigh"
             val shinId = "${side}_shin"
             val footId = "${side}_foot"
-            bone(upper, "$label Upper Arm", "torso", rest(upperArm, shoulderUp, sign * shoulderSide, rot.getValue(upper)), armOrder)
+            bone(
+                upper,
+                "$label Upper Arm",
+                "torso",
+                rest(upperArm, shoulderUp, sign * shoulderSide, rot.getValue(upper)),
+                armOrder,
+            )
             bone(lower, "$label Forearm", upper, rest(forearm, upperArm, 0f, rot.getValue(lower), upper), armOrder + 1)
             bone(palm, "$label Hand", lower, rest(hand, forearm, 0f, rot.getValue(palm)), armOrder + 2)
             bone(thighId, "$label Thigh", "torso", rest(thigh, 0f, sign * hipSide, rot.getValue(thighId)), legOrder)

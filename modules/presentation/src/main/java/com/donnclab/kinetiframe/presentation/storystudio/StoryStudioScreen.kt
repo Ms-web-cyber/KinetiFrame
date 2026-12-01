@@ -37,16 +37,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import com.donnclab.kinetiframe.designsystem.theme.Dimens
-import com.donnclab.kinetiframe.presentation.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.donnclab.kinetiframe.designsystem.theme.Dimens
 import com.donnclab.kinetiframe.director.story.ArtMode
 import com.donnclab.kinetiframe.director.story.CharacterLookMode
 import com.donnclab.kinetiframe.director.story.ReferenceVideoMode
 import com.donnclab.kinetiframe.director.story.VoiceProvider
 import com.donnclab.kinetiframe.director.style.FlatStylePresets
+import com.donnclab.kinetiframe.presentation.R
 import com.donnclab.kinetiframe.presentation.common.AddFlowTopBar
 import com.donnclab.kinetiframe.ui.appViewModel
 import kotlinx.coroutines.Dispatchers
@@ -58,10 +58,7 @@ import kotlinx.coroutines.withContext
  * the offline demo share this screen; the demo exists so the studio is usable before any key is set.
  */
 @Composable
-fun StoryStudioRoute(
-    onBack: () -> Unit,
-    onOpenProject: (String) -> Unit,
-) {
+fun StoryStudioRoute(onBack: () -> Unit, onOpenProject: (String) -> Unit) {
     val model: StoryStudioViewModel = appViewModel()
     val state by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(model) {
@@ -75,12 +72,10 @@ fun StoryStudioRoute(
 }
 
 @Composable
-private fun StoryStudioScreen(
-    state: StoryStudioState,
-    onIntent: (StoryStudioIntent) -> Unit,
-    onBack: () -> Unit,
-) {
-    Scaffold(topBar = { AddFlowTopBar(title = stringResource(R.string.story_studio_title), onBack = onBack) }) { padding ->
+private fun StoryStudioScreen(state: StoryStudioState, onIntent: (StoryStudioIntent) -> Unit, onBack: () -> Unit) {
+    Scaffold(topBar = {
+        AddFlowTopBar(title = stringResource(R.string.story_studio_title), onBack = onBack)
+    }) { padding ->
         Column(
             Modifier
                 .fillMaxSize()
@@ -257,7 +252,15 @@ private fun StoryStudioScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 ProgressSpinner(state.generating)
-                Text(if (state.hasGeminiKey) stringResource(R.string.story_studio_generate_ai) else stringResource(R.string.story_studio_generate_ai_needs_key))
+                Text(
+                    if (state.hasGeminiKey) {
+                        stringResource(
+                            R.string.story_studio_generate_ai,
+                        )
+                    } else {
+                        stringResource(R.string.story_studio_generate_ai_needs_key)
+                    },
+                )
             }
             OutlinedButton(
                 onClick = { onIntent(StoryStudioIntent.GenerateDemo) },
@@ -308,7 +311,13 @@ private fun KeysSection(state: StoryStudioState, onIntent: (StoryStudioIntent) -
     Section(stringResource(R.string.story_studio_keys_section)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(
-                if (state.hasGeminiKey) stringResource(R.string.story_studio_gemini_key_set) else stringResource(R.string.story_studio_gemini_key_unset),
+                if (state.hasGeminiKey) {
+                    stringResource(
+                        R.string.story_studio_gemini_key_set,
+                    )
+                } else {
+                    stringResource(R.string.story_studio_gemini_key_unset)
+                },
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (state.hasGeminiKey) {
@@ -318,7 +327,15 @@ private fun KeysSection(state: StoryStudioState, onIntent: (StoryStudioIntent) -
                 },
             )
             TextButton(onClick = { expanded = !expanded }) {
-                Text(if (expanded) stringResource(R.string.story_studio_keys_hide) else stringResource(R.string.story_studio_keys_show))
+                Text(
+                    if (expanded) {
+                        stringResource(
+                            R.string.story_studio_keys_hide,
+                        )
+                    } else {
+                        stringResource(R.string.story_studio_keys_show)
+                    },
+                )
             }
         }
         if (expanded) {
@@ -424,12 +441,7 @@ private fun ChoiceRow(content: @Composable androidx.compose.foundation.layout.Ro
 }
 
 @Composable
-private fun ModeChip(
-    label: String,
-    selected: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
+private fun ModeChip(label: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
     FilterChip(
         selected = selected,
         onClick = onClick,

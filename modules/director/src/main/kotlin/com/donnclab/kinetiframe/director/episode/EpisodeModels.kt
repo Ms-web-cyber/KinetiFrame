@@ -74,7 +74,4 @@ data class EpisodePlan(
 }
 
 /** Result handed to the UI after a successful headless assembly. */
-data class AssembledEpisode(
-    val plan: EpisodePlan,
-    val document: ProjectSaveDocument,
-)
+data class AssembledEpisode(val plan: EpisodePlan, val document: ProjectSaveDocument)

@@ -141,17 +141,15 @@ data class ScreenplayShot(
         require(id.isNotBlank() && id.length <= 80) { "Invalid shot ID" }
         require(action.isNotBlank() && action.length <= 600) { "Shot action must contain 1–600 characters" }
         require(camera.length <= 40) { "Camera description is too long" }
-        require(durationSeconds.isFinite() && durationSeconds in 1f..30f) { "Shot duration must stay between 1 and 30 seconds" }
+        require(durationSeconds.isFinite() && durationSeconds in 1f..30f) {
+            "Shot duration must stay between 1 and 30 seconds"
+        }
         require(dialogue.size <= 32) { "A shot supports at most 32 dialogue lines" }
     }
 }
 
 @Serializable
-data class Screenplay(
-    val title: String,
-    val logline: String,
-    val scenes: List<ScreenplayScene>,
-) {
+data class Screenplay(val title: String, val logline: String, val scenes: List<ScreenplayScene>) {
     init {
         require(title.isNotBlank() && title.length <= 80) { "Invalid screenplay title" }
         require(logline.isNotBlank() && logline.length <= 1_000) { "Invalid screenplay logline" }

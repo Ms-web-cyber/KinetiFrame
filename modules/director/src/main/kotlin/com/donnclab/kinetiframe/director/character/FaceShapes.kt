@@ -147,11 +147,19 @@ internal object FaceShapes {
             "o" to open(h * 1.1f, w * 0.8f),
             "m" to listOf(
                 FigureShape("M 0 ${n(-w)} L 0 ${n(w)}", null, 1.1f),
-                FigureShape("M -1 ${n(-w * 0.55f)} C 2 ${n(-w * 0.2f)} 2 ${n(w * 0.2f)} -1 ${n(w * 0.55f)}", null, 0.7f),
+                FigureShape(
+                    "M -1 ${n(-w * 0.55f)} C 2 ${n(-w * 0.2f)} 2 ${n(w * 0.2f)} -1 ${n(w * 0.55f)}",
+                    null,
+                    0.7f,
+                ),
             ),
             "f" to listOf(
                 FigureShape("M 0 ${n(-w)} L 0 ${n(w)}", null, 1.1f),
-                FigureShape("M -3 ${n(-w * 0.75f)} C 2 ${n(-w * 0.3f)} 2 ${n(w * 0.3f)} -3 ${n(w * 0.75f)}", null, 0.8f),
+                FigureShape(
+                    "M -3 ${n(-w * 0.75f)} C 2 ${n(-w * 0.3f)} 2 ${n(w * 0.3f)} -3 ${n(w * 0.75f)}",
+                    null,
+                    0.8f,
+                ),
             ),
             "th" to listOf(
                 FigureShape(ellipsePath(0f, 0f, h * 0.7f, w * 0.9f), "mouth", 0.8f),
@@ -195,12 +203,24 @@ internal object FaceShapes {
         )
         return listOf(
             FigureShape(
-                roundedRectPath(x - lensWidth / 2f, -spacing - lensHeight / 2f, lensWidth, lensHeight, lensWidth * 0.45f),
+                roundedRectPath(
+                    x - lensWidth / 2f,
+                    -spacing - lensHeight / 2f,
+                    lensWidth,
+                    lensHeight,
+                    lensWidth * 0.45f,
+                ),
                 null,
                 1f,
             ),
             FigureShape(
-                roundedRectPath(x - lensWidth / 2f, spacing - lensHeight / 2f, lensWidth, lensHeight, lensWidth * 0.45f),
+                roundedRectPath(
+                    x - lensWidth / 2f,
+                    spacing - lensHeight / 2f,
+                    lensWidth,
+                    lensHeight,
+                    lensWidth * 0.45f,
+                ),
                 null,
                 1f,
             ),
@@ -231,15 +251,25 @@ internal object FaceShapes {
     private fun ear(centre: Float, radius: Float, side: Float): FigureShape =
         FigureShape(circlePath(centre, side * radius * 0.98f, radius * 0.16f), "skin")
 
-    private fun backHair(design: CharacterDesign, centre: Float, radius: Float): List<FigureShape> = when (design.hair) {
-        HairStyle.LONG -> listOf(curtain(centre, radius, -1f, tip = 1.35f), curtain(centre, radius, 1f, tip = 1.35f))
-        HairStyle.BOB -> listOf(curtain(centre, radius, -1f, tip = 1.02f), curtain(centre, radius, 1f, tip = 1.02f))
-        HairStyle.BUN -> listOf(
-            FigureShape(circlePath(centre + radius * 0.92f, 0f, radius * 0.4f), "hair"),
-            FigureShape(circlePath(centre + radius * 0.92f, 0f, radius * 0.13f), "accent"),
-        )
-        else -> emptyList()
-    }
+    private fun backHair(design: CharacterDesign, centre: Float, radius: Float): List<FigureShape> =
+        when (design.hair) {
+            HairStyle.LONG -> listOf(
+                curtain(centre, radius, -1f, tip = 1.35f),
+                curtain(centre, radius, 1f, tip = 1.35f),
+            )
+
+            HairStyle.BOB -> listOf(
+                curtain(centre, radius, -1f, tip = 1.02f),
+                curtain(centre, radius, 1f, tip = 1.02f),
+            )
+
+            HairStyle.BUN -> listOf(
+                FigureShape(circlePath(centre + radius * 0.92f, 0f, radius * 0.4f), "hair"),
+                FigureShape(circlePath(centre + radius * 0.92f, 0f, radius * 0.13f), "accent"),
+            )
+
+            else -> emptyList()
+        }
 
     /** A flat side strand. [tip] is how far below the face centre it hangs, in head radii. */
     private fun curtain(centre: Float, radius: Float, side: Float, tip: Float): FigureShape {
@@ -248,7 +278,8 @@ internal object FaceShapes {
         return FigureShape(
             "M ${x(0.55f)} ${y(0.86f)} " +
                 "C ${x(0.2f)} ${y(1.08f)} ${x(-0.9f)} ${y(1.18f)} ${x(-tip)} ${y(0.98f)} " +
-                "C ${x(-tip - 0.16f)} ${y(0.8f)} ${x(-tip - 0.12f)} ${y(0.55f)} ${x(-tip + 0.06f)} ${y(0.38f)} " +
+                "C ${x(-tip - 0.16f)} ${y(0.8f)} ${x(-tip - 0.12f)} ${y(0.55f)} " +
+                "${x(-tip + 0.06f)} ${y(0.38f)} " +
                 "C ${x(-0.9f)} ${y(0.62f)} ${x(-0.3f)} ${y(0.56f)} ${x(0.35f)} ${y(0.68f)} Z",
             "hair",
             1f,

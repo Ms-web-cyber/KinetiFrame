@@ -5,10 +5,7 @@ import com.donnclab.kinetiframe.director.story.VoiceProfile
 import java.io.File
 
 /** What one rendered voice line produced: the file and how long it really plays. */
-data class RenderedVoice(
-    val file: File,
-    val durationMicros: Long,
-)
+data class RenderedVoice(val file: File, val durationMicros: Long)
 
 /**
  * Renders one Hindi line. Implementations may call a cloud provider or the device's offline voice;

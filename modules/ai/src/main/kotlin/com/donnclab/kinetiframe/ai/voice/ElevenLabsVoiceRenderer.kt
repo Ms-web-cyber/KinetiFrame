@@ -38,23 +38,19 @@ class ElevenLabsVoiceRenderer(
             body = body,
         )
         requireSuccess("ElevenLabs", response)
-        if (response.bytes.size < 2) throw AiProviderException("ElevenLabs", response.status, "ElevenLabs ne khaali awaaz bheji.")
+        if (response.bytes.size <
+            2
+        ) {
+            throw AiProviderException("ElevenLabs", response.status, "ElevenLabs ne khaali awaaz bheji.")
+        }
         return WavPcm.wrap(response.bytes, 24_000)
     }
 
     @Serializable
-    private data class Request(
-        val text: String,
-        val model_id: String,
-        val voice_settings: VoiceSettings,
-    )
+    private data class Request(val text: String, val model_id: String, val voice_settings: VoiceSettings)
 
     @Serializable
-    private data class VoiceSettings(
-        val stability: Float,
-        val similarity_boost: Float,
-        val style: Float,
-    )
+    private data class VoiceSettings(val stability: Float, val similarity_boost: Float, val style: Float)
 
     private companion object {
         const val BASE = "https://api.elevenlabs.io/v1"

@@ -176,8 +176,10 @@ object PerformanceBuilder {
                 if (abs(degrees - base) >= 0.01f) rotations[bone] = degrees
             }
 
-            val torso = -90f + sway * (0.9f * sin(seconds * 2.0 * Math.PI / 3.6).toFloat() +
-                0.3f * sin(seconds * 2.0 * Math.PI / 1.9 + 1.1).toFloat())
+            val torso = -90f + sway * (
+                0.9f * sin(seconds * 2.0 * Math.PI / 3.6).toFloat() +
+                    0.3f * sin(seconds * 2.0 * Math.PI / 1.9 + 1.1).toFloat()
+                )
             pose("torso", torso)
             val head = tilt + sway * energy * (
                 1.9f * sin(seconds * 2.0 * Math.PI / 2.9 + 0.6).toFloat() +

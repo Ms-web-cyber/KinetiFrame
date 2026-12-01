@@ -126,7 +126,9 @@ class StoryEpisodeInstaller(
             if (revision.sceneGraph == character.revision.sceneGraph) {
                 return GeneratedCharacter(manifest, revision)
             }
-            val variantId = "${character.actorId.take(64)}-${character.revision.sceneGraph.hashCode().toUInt().toString(16)}"
+            val variantId = "${character.actorId.take(
+                64,
+            )}-${character.revision.sceneGraph.hashCode().toUInt().toString(16)}"
             val variant = actors.load(variantId)
             if (variant is StoreResult.Value && variant.value.second.sceneGraph == character.revision.sceneGraph) {
                 return GeneratedCharacter(variant.value.first, variant.value.second)
@@ -186,7 +188,11 @@ class StoryEpisodeInstaller(
 
     private fun <T> save(result: StoreResult<T>, label: String): T = when (result) {
         is StoreResult.Value -> result.value
-        is StoreResult.Failure -> throw IllegalStateException("Could not save the $label: ${result.message}", result.cause)
+
+        is StoreResult.Failure -> throw IllegalStateException(
+            "Could not save the $label: ${result.message}",
+            result.cause,
+        )
     }
 
     private fun myNow(): Long = now()
