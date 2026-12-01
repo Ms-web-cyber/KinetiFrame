@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: Apache-2.0
+package com.donnclab.kinetiframe.studio.story
+
+import com.donnclab.kinetiframe.ai.AiCredentialStore
+import com.donnclab.kinetiframe.ai.AiCredentials
+import com.donnclab.kinetiframe.ai.gemini.GeminiStoryBrain
+import com.donnclab.kinetiframe.ai.gemini.GeminiStyleReader
+import com.donnclab.kinetiframe.ai.net.AiHttp
+import com.donnclab.kinetiframe.core.contracts.StoreFailure
+import com.donnclab.kinetiframe.core.contracts.StoreResult
+import com.donnclab.kinetiframe.director.episode.AssembledEpisode
+import com.donnclab.kinetiframe.director.episode.DemoEpisodeFactory
+import com.donnclab.kinetiframe.director.episode.EpisodeComposer
+import com.donnclab.kinetiframe.director.story.StoryRequest
+import com.donnclab.kinetiframe.director.story.StyleLearning
+import com.donnclab.kinetiframe.director.story.TasteProfile
+import com.donnclab.kinetiframe.director.story.VoiceCaster
+import com.donnclab.kinetiframe.director.story.VoiceProvider
+import com.donnclab.kinetiframe.director.style.FlatStylePresets
+import com.donnclab.kinetiframe.director.style.StyleProfile
+import kotlinx.coroutines.CancellationException
+import java.util.UUID
+
+/**
+ * The story screen's use cases: plan a story from the user's prompt, read a reference's style,
+ * remember taste, or run the bundled offline demo. Screens never touch providers, files or the
+ * planner directly; they call this one object and receive a saved project.
+ */
+class StoryStudioService(
+    private val installer: StoryEpisodeInstaller,
+    private val http: AiHttp,
+    private val credentials: AiCredentialStore,
+    private val tastes: TasteStore,
+    private val now: () -> Long = System::currentTimeMillis,
+    private val newProjectId: () -> String = { "story-${UUID.randomUUID()}" },
+) {
+    fun taste(): TasteProfile = tastes.load()
+
+    fun credentials(): AiCredentials = credentials.load()
+
+    fun saveCredentials(credentials: AiCredentials) = this.credentials.save(credentials)
+
+    fun rememberNote(note: String): TasteProfile {
+        val updated = StyleLearning.withNote(tastes.load(), note, now())
+        tastes.save(updated)
+        return updated
+    }
+
+    fun rememberChoice(style: StyleProfile, provider: VoiceProvider): TasteProfile {
+        val updated = tastes.load().copy(
+            preferredStyleId = style.id,
+            preferredVoiceProvider = provider,
+            updatedAtEpochMs = now(),
+        )
+        tastes.save(updated)
+        return updated
+    }
+
+    /**
+     * The offline episode. It runs through the exact planner and installer the AI path uses, so a
+     * phone without a key still produces actors, distinct Hindi voices, camera and an exportable
+     * project -- and the user can try any learned or preset style.
+     */
+    suspend fun demo(style: StyleProfile, provider: VoiceProvider = VoiceProvider.DEVICE): StoreResult<AssembledEpisode> {
+        val base = DemoEpisodeFactory.request
+        val cast = if (provider == VoiceProvider.DEVICE) {
+            base.cast
+        } else {
+            VoiceCaster.cast(base.cast, provider)
+        }
+        val request = base.copy(styleId = style.id, cast = cast)
+        return install(
+            EpisodeComposer.compose(
+                request = request,
+                screenplay = DemoEpisodeFactory.screenplay,
+                projectId = newProjectId(),
+                style = style,
+                seed = 1,
+                nowEpochMs = now(),
+            ),
+        )
+    }
+
+    /** The AI episode: Gemini writes, the chosen voice provider speaks, the studio saves. */
+    suspend fun generate(
+        request: StoryRequest,
+        style: StyleProfile,
+        provider: VoiceProvider,
+    ): StoreResult<AssembledEpisode> {
+        val key = credentials.load().gemini
+        if (key.isBlank()) {
+            return StoreResult.Failure(
+                StoreFailure.PROJECT_NOT_CREATED,
+                IllegalStateException("Gemini API key set nahi hai. Settings mein key daalo ya offline demo banao."),
+            )
+        }
+        return try {
+            val draft = GeminiStoryBrain(http = http, apiKey = key).draft(request, style, tastes.load())
+            val cast = VoiceCaster.cast(draft.cast, provider)
+            val plan = EpisodeComposer.compose(
+                request = request.copy(cast = cast, styleId = style.id),
+                screenplay = draft.screenplay,
+                projectId = newProjectId(),
+                style = style,
+                seed = now().toInt(),
+                nowEpochMs = now(),
+            )
+            val result = install(plan)
+            if (result is StoreResult.Value) rememberChoice(style, provider)
+            result
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            StoreResult.Failure(StoreFailure.PROJECT_NOT_CREATED, error)
+        }
+    }
+
+    /**
+     * Extracts a reusable style card from a reference image. Full video-to-animation keeps the same
+     * entry point: the caller supplies the keyframe it chose, so a later video extractor only adds
+     * frame selection, not a second style pipeline.
+     */
+    suspend fun readStyle(
+        image: ByteArray,
+        mimeType: String,
+        displayName: String,
+        base: StyleProfile = FlatStylePresets.FlipaClipFlat,
+    ): StoreResult<StyleProfile> {
+        val key = credentials.load().gemini
+        if (key.isBlank()) {
+            return StoreResult.Failure(
+                StoreFailure.PROJECT_NOT_CREATED,
+                IllegalStateException("Reference style padhne ke liye Gemini API key chahiye."),
+            )
+        }
+        return try {
+            val learned = GeminiStyleReader(http = http, apiKey = key).read(image, mimeType, displayName, base)
+            tastes.save(StyleLearning.rememberStyle(tastes.load(), learned, now()))
+            StoreResult.Value(learned)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            StoreResult.Failure(StoreFailure.PROJECT_NOT_CREATED, error)
+        }
+    }
+
+    private suspend fun install(plan: com.donnclab.kinetiframe.director.episode.EpisodePlan) =
+        installer.install(plan)
+
+}
