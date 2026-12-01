@@ -21,8 +21,12 @@ import com.donnclab.kinetiframe.director.story.VoiceCaster
 import com.donnclab.kinetiframe.director.story.VoiceProfile
 import com.donnclab.kinetiframe.director.story.VoiceProvider
 import com.donnclab.kinetiframe.director.style.FlatStylePresets
+import com.donnclab.kinetiframe.core.document.AssetKind
+import com.donnclab.kinetiframe.core.document.AudioClipPlacement
+import com.donnclab.kinetiframe.core.document.ProjectAsset
 import com.donnclab.kinetiframe.director.style.StyleProfile
 import kotlinx.coroutines.CancellationException
+import java.io.File
 import java.util.UUID
 
 /**
@@ -35,6 +39,8 @@ class StoryStudioService(
     private val http: AiHttp,
     private val credentials: AiCredentialStore,
     private val tastes: TasteStore,
+    private val projects: com.donnclab.kinetiframe.data.project.ProjectRepository,
+    private val files: com.donnclab.kinetiframe.data.storage.DocumentFileStore,
     private val now: () -> Long = System::currentTimeMillis,
     private val newProjectId: () -> String = { "story-${UUID.randomUUID()}" },
 ) {
@@ -56,6 +62,12 @@ class StoryStudioService(
             preferredVoiceProvider = provider,
             updatedAtEpochMs = now(),
         )
+        tastes.save(updated)
+        return updated
+    }
+
+    fun evolvePolicy(style: StyleProfile, provider: VoiceProvider, note: String, success: Boolean): TasteProfile {
+        val updated = StyleLearning.evolve(tastes.load(), note, style, provider, success, now())
         tastes.save(updated)
         return updated
     }
@@ -192,6 +204,64 @@ class StoryStudioService(
             StoreResult.Failure(StoreFailure.PROJECT_NOT_CREATED, error)
         }
     }
+
+    /**
+     * Attaches a generated voice clip to an existing project so the standalone "Voice Now" action
+     * is not a dead end: the WAV is written under the project's audio/ folder and registered as an
+     * audio clip on track 1.
+     */
+    suspend fun attachVoiceToProject(projectId: String, audio: ByteArray): StoreResult<String> =
+        withContext(Dispatchers.IO) {
+            try {
+                val (manifest, document) = when (val loaded = projects.load(projectId)) {
+                    is StoreResult.Value -> loaded.value
+                    is StoreResult.Failure -> return@withContext StoreResult.Failure(
+                        com.donnclab.kinetiframe.core.contracts.StoreFailure.PROJECT_NOT_CREATED,
+                        IllegalStateException(loaded.message, loaded.cause),
+                    )
+                }
+                val audioDirectory = File(files.projectDirectory(projectId), "audio").apply { mkdirs() }
+                val clipId = "voice-extra-${UUID.randomUUID()}"
+                val audioFile = File(audioDirectory, "$clipId.wav")
+                audioFile.writeBytes(audio)
+                val assetId = "audio-$clipId"
+                val assets = document.project.assets.toMutableMap()
+                assets[assetId] = ProjectAsset(
+                    id = assetId,
+                    kind = AssetKind.AUDIO,
+                    sourcePath = audioFile.absolutePath,
+                    width = 0,
+                    height = 0,
+                )
+                val clips = document.project.audioClips.toMutableMap()
+                clips[clipId] = AudioClipPlacement(
+                    clipId = clipId,
+                    assetId = assetId,
+                    trackIndex = 1,
+                    label = "Extra voice",
+                    startFrame = 0,
+                    durationFrames = 1,
+                    sourceDurationMicros = audio.size.toLong(),
+                    waveformPeaks = emptyList(),
+                )
+                val updatedDocument = document.copy(
+                    project = document.project.copy(assets = assets, audioClips = clips),
+                )
+                val updatedManifest = manifest.copy(updatedAtEpochMs = now())
+                when (val saved = projects.save(updatedManifest, updatedDocument)) {
+                    is StoreResult.Value -> StoreResult.Value(clipId)
+                    is StoreResult.Failure -> StoreResult.Failure(
+                        com.donnclab.kinetiframe.core.contracts.StoreFailure.PROJECT_NOT_CREATED,
+                        IllegalStateException(saved.message, saved.cause),
+                    )
+                }
+            } catch (error: Exception) {
+                StoreResult.Failure(
+                    com.donnclab.kinetiframe.core.contracts.StoreFailure.PROJECT_NOT_CREATED,
+                    error,
+                )
+            }
+        }
 
     private suspend fun install(plan: com.donnclab.kinetiframe.director.episode.EpisodePlan) = installer.install(plan)
 }

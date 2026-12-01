@@ -99,6 +99,8 @@ class AppContainer(context: Context) {
             http = aiHttp,
             credentials = apiKeys,
             tastes = storyTastes,
+            projects = projects,
+            files = files,
         )
     }
 

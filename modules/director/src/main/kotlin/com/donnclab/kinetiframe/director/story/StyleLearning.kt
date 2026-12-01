@@ -41,6 +41,10 @@ data class TasteProfile(
     /** Styles read from references. They live beside the presets and survive app restarts. */
     val learnedStyles: Map<String, StyleProfile> = emptyMap(),
     val storyNotes: List<String> = emptyList(),
+    /** Versioned agent policy: bumped on every successful evolution. */
+    val agentVersion: Int = 1,
+    val promptTemplates: List<String> = emptyList(),
+    val outcomes: List<String> = emptyList(),
     val updatedAtEpochMs: Long = 0L,
 ) {
     init {
@@ -50,6 +54,11 @@ data class TasteProfile(
         require(learnedStyles.all { (id, style) -> id == style.id })
         require(storyNotes.size <= 40)
         require(storyNotes.all { it.isNotBlank() && it.length <= 160 })
+        require(agentVersion >= 1)
+        require(promptTemplates.size <= 24)
+        require(promptTemplates.all { it.isNotBlank() && it.length <= 240 })
+        require(outcomes.size <= 64)
+        require(outcomes.all { it.isNotBlank() && it.length <= 240 })
     }
 
     /** Notes for the story model: recent global direction plus anything learned about this style. */
@@ -109,6 +118,25 @@ object StyleLearning {
         return taste.copy(
             learnedStyles = merged,
             preferredStyleId = style.id,
+            updatedAtEpochMs = nowEpochMs,
+        )
+    }
+
+    fun evolve(
+        taste: TasteProfile,
+        note: String,
+        style: StyleProfile,
+        provider: VoiceProvider,
+        success: Boolean,
+        nowEpochMs: Long,
+    ): TasteProfile {
+        val clean = note.trim().take(240)
+        val outcome = "${if (success) "OK" else "FAIL"}: ${clean.ifBlank { style.id }}"
+        return taste.copy(
+            preferredStyleId = style.id,
+            preferredVoiceProvider = provider,
+            agentVersion = taste.agentVersion + 1,
+            outcomes = (taste.outcomes + outcome).takeLast(64),
             updatedAtEpochMs = nowEpochMs,
         )
     }

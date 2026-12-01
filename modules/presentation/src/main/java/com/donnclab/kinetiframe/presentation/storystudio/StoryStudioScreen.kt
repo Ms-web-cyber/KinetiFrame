@@ -19,6 +19,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -46,6 +47,7 @@ import com.donnclab.kinetiframe.director.story.CharacterLookMode
 import com.donnclab.kinetiframe.director.story.ReferenceVideoMode
 import com.donnclab.kinetiframe.director.story.VoiceProvider
 import com.donnclab.kinetiframe.director.style.FlatStylePresets
+import com.donnclab.kinetiframe.media.video.ReferenceVideoExtractor
 import com.donnclab.kinetiframe.presentation.R
 import com.donnclab.kinetiframe.presentation.common.AddFlowTopBar
 import com.donnclab.kinetiframe.ui.appViewModel
@@ -283,6 +285,11 @@ private fun StoryStudioScreen(state: StoryStudioState, onIntent: (StoryStudioInt
             ) {
                 Text(stringResource(R.string.story_studio_generate_demo))
             }
+
+            HorizontalDivider()
+
+            AgentSection(state = state, onIntent = onIntent)
+
             state.status?.let { status ->
                 Text(
                     status,
@@ -476,4 +483,102 @@ private fun VoiceChip(
         selected = state.voiceProvider == provider,
         enabled = !state.generating,
     ) { onIntent(StoryStudioIntent.VoiceProviderSelected(provider)) }
+}
+
+@Composable
+private fun AgentSection(state: StoryStudioState, onIntent: (StoryStudioIntent) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val videoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val extractor = ReferenceVideoExtractor()
+            val extracted = withContext(Dispatchers.IO) {
+                extractor.extract(context, uri, frameCount = 5)
+            }
+            val motion = withContext(Dispatchers.IO) {
+                extractor.motionSummary(context, uri)
+            }
+            onIntent(
+                StoryStudioIntent.AgentWatchVideo(
+                    uri = uri.toString(),
+                    durationMs = extracted.durationMs,
+                    frameCount = extracted.frames.size,
+                ),
+            )
+            onIntent(StoryStudioIntent.SaveNote("Video: ${motion}"))
+            extracted.frames.firstOrNull()?.let { bytes ->
+                onIntent(StoryStudioIntent.LearnStyle(bytes, "image/png"))
+            }
+        }
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Dimens.spaceS)) {
+        Text(stringResource(R.string.story_studio_agent_section), fontWeight = FontWeight.SemiBold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = state.agentMode, onCheckedChange = { onIntent(StoryStudioIntent.ToggleAgentMode) })
+            Text(stringResource(R.string.story_studio_agent_mode))
+        }
+        if (state.agentMode) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.spaceS)) {
+                OutlinedButton(onClick = { videoPicker.launch("video/*") }, enabled = !state.agentRunning) {
+                    Text(stringResource(R.string.story_studio_agent_watch_video))
+                }
+                state.selectedVideoUri?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.spaceS)) {
+                if (!state.agentRunning) {
+                    Button(onClick = { onIntent(StoryStudioIntent.AgentAutoRun) }, enabled = state.canGenerate) {
+                        Text(stringResource(R.string.story_studio_agent_auto_run))
+                    }
+                } else {
+                    if (state.agentPaused) {
+                        OutlinedButton(onClick = { onIntent(StoryStudioIntent.AgentResume) }) {
+                            Text(stringResource(R.string.story_studio_agent_resume))
+                        }
+                    } else {
+                        OutlinedButton(onClick = { onIntent(StoryStudioIntent.AgentPause) }) {
+                            Text(stringResource(R.string.story_studio_agent_pause))
+                        }
+                    }
+                    OutlinedButton(onClick = { onIntent(StoryStudioIntent.AgentStop) }) {
+                        Text(stringResource(R.string.story_studio_agent_stop))
+                    }
+                }
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Dimens.spaceS),
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            ) {
+                OutlinedButton(onClick = { onIntent(StoryStudioIntent.AgentStepNext) }, enabled = !state.agentRunning) {
+                    Text(stringResource(R.string.story_studio_agent_step))
+                }
+                OutlinedButton(onClick = { onIntent(StoryStudioIntent.AgentDrawNow) }, enabled = !state.agentRunning && state.canGenerate) {
+                    Text(stringResource(R.string.story_studio_agent_draw))
+                }
+                OutlinedButton(onClick = { onIntent(StoryStudioIntent.AgentVoiceNow) }, enabled = !state.agentRunning && state.story.isNotBlank()) {
+                    Text(stringResource(R.string.story_studio_agent_voice))
+                }
+                OutlinedButton(onClick = { onIntent(StoryStudioIntent.AgentEvolveTaste) }, enabled = !state.agentRunning) {
+                    Text(stringResource(R.string.story_studio_agent_evolve))
+                }
+                OutlinedButton(onClick = { onIntent(StoryStudioIntent.AgentExport) }, enabled = state.lastProjectId != null) {
+                    Text(stringResource(R.string.story_studio_agent_export))
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.spaceS)) {
+                OutlinedButton(onClick = { onIntent(StoryStudioIntent.AgentFeedback(true)) }) {
+                    Text(stringResource(R.string.story_studio_agent_feedback_good))
+                }
+                OutlinedButton(onClick = { onIntent(StoryStudioIntent.AgentFeedback(false)) }) {
+                    Text(stringResource(R.string.story_studio_agent_feedback_bad))
+                }
+            }
+            state.agentStage?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
+            if (state.agentRunning) {
+                LinearProgressIndicator(progress = { state.agentProgress }, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
 }

@@ -1262,6 +1262,23 @@
     <string name="story_studio_generate_demo">Offline demo episode banao</string>
     <string name="story_studio_generate_voice">Aawaaz generate karo</string>
     <string name="story_studio_generate_voice_needs_key">Aawaaz generate karo (key chahiye)</string>
+    <string name="story_studio_agent_section">AI Agent (auto + manual)</string>
+    <string name="story_studio_agent_mode">Agent mode</string>
+    <string name="story_studio_agent_auto_run">Auto Run</string>
+    <string name="story_studio_agent_pause">Pause</string>
+    <string name="story_studio_agent_resume">Resume</string>
+    <string name="story_studio_agent_stop">Stop</string>
+    <string name="story_studio_agent_step">Step Next</string>
+    <string name="story_studio_agent_draw">Draw Now</string>
+    <string name="story_studio_agent_voice">Voice Now</string>
+    <string name="story_studio_agent_learn">Learn Style</string>
+    <string name="story_studio_agent_evolve">Evolve Taste</string>
+    <string name="story_studio_agent_watch_video">Watch Video</string>
+    <string name="story_studio_agent_export">Open Project</string>
+    <string name="story_studio_agent_feedback_good">Good</string>
+    <string name="story_studio_agent_feedback_bad">Needs work</string>
+    <string name="story_studio_agent_video_selected">Video selected: %1$s</string>
+    <string name="story_studio_agent_stage_idle">Idle</string>
     <string name="story_studio_footer">Offline demo: 24 second, 2 characters, 4 Hindi lines. AI path Gemini se screenplay likhwata hai aur ElevenLabs / OpenAI / Gemini / device TTS se awaazein deta hai.</string>
     <string name="home_ai_story_studio">AI Story Studio</string>
 </resources>
