@@ -77,7 +77,7 @@ object DemoEpisodeFactory {
                         id = "shot-1",
                         action = "Meera aasman ki taraf dekhti hai. Sooraj dheere dheere neeche ja raha hai.",
                         camera = "PUSH_IN",
-                        durationSeconds = 6.5f,
+                        durationSeconds = 5.0f,
                         dialogue = listOf(
                             DialogueCue(
                                 characterId = "mira",
@@ -92,7 +92,7 @@ object DemoEpisodeFactory {
                         id = "shot-2",
                         action = "Arjun paas aata hai aur Meera ke sar par haath rakhta hai.",
                         camera = "PAN",
-                        durationSeconds = 6f,
+                        durationSeconds = 7.5f,
                         dialogue = listOf(
                             DialogueCue(
                                 characterId = "arjun",
@@ -116,7 +116,7 @@ object DemoEpisodeFactory {
                         id = "shot-3",
                         action = "Meera neeli shaam mein chaand ko dekhti hai.",
                         camera = "PULL_OUT",
-                        durationSeconds = 5.5f,
+                        durationSeconds = 4.5f,
                         dialogue = listOf(
                             DialogueCue(
                                 characterId = "mira",
@@ -131,7 +131,7 @@ object DemoEpisodeFactory {
                         id = "shot-4",
                         action = "Arjun hansta hai. Aasman par pehla taara chamakta hai.",
                         camera = "HANDHELD",
-                        durationSeconds = 6f,
+                        durationSeconds = 7.0f,
                         dialogue = listOf(
                             DialogueCue(
                                 characterId = "arjun",
