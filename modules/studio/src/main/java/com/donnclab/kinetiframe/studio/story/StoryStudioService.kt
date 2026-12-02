@@ -44,9 +44,17 @@ class StoryStudioService(
     private val tastes: TasteStore,
     private val projects: com.donnclab.kinetiframe.data.project.ProjectRepository,
     private val files: com.donnclab.kinetiframe.data.storage.DocumentFileStore,
-    private val now: () -> Long = System::currentTimeMillis,
-    private val newProjectId: () -> String = { "story-${UUID.randomUUID()}" },
+    private val environment: Environment = Environment(),
 ) {
+    /** Clock and project-id source, injectable so tests get stable ids and timestamps. */
+    class Environment(
+        val now: () -> Long = System::currentTimeMillis,
+        val newProjectId: () -> String = { "story-${UUID.randomUUID()}" },
+    )
+
+    private val now: () -> Long = environment.now
+    private val newProjectId: () -> String = environment.newProjectId
+
     fun taste(): TasteProfile = tastes.load()
 
     fun credentials(): AiCredentials = credentials.load()
@@ -246,7 +254,7 @@ class StoryStudioService(
                     clipId = clipId,
                     assetId = assetId,
                     trackIndex = 1,
-                    label = "Extra voice",
+                    label = EXTRA_VOICE_LABEL,
                     startFrame = 0,
                     durationFrames = 1,
                     sourceDurationMicros = audio.size.toLong(),
@@ -273,3 +281,6 @@ class StoryStudioService(
 
     private suspend fun install(plan: com.donnclab.kinetiframe.director.episode.EpisodePlan) = installer.install(plan)
 }
+
+/** Editor label for a standalone voice clip. */
+private const val EXTRA_VOICE_LABEL = "Extra voice"

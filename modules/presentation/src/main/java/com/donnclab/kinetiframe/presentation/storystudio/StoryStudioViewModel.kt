@@ -6,12 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.donnclab.kinetiframe.ai.AiCredentials
 import com.donnclab.kinetiframe.core.contracts.StoreResult
 import com.donnclab.kinetiframe.core.document.StageDimensions
-import com.donnclab.kinetiframe.director.story.ArtMode
 import com.donnclab.kinetiframe.director.story.CharacterLookMode
-import com.donnclab.kinetiframe.director.story.ReferenceVideoMode
 import com.donnclab.kinetiframe.director.story.StoryLanguage
 import com.donnclab.kinetiframe.director.story.StoryRequest
-import com.donnclab.kinetiframe.director.story.TasteProfile
 import com.donnclab.kinetiframe.director.story.VoiceProvider
 import com.donnclab.kinetiframe.director.style.FlatStylePresets
 import com.donnclab.kinetiframe.director.style.StyleProfile
@@ -27,77 +24,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-/** What the story screen currently has selected. */
-data class StoryStudioState(
-    val story: String = "",
-    val title: String = "",
-    val targetSeconds: Int = 24,
-    val style: StyleProfile = FlatStylePresets.FlipaClipFlat,
-    val referenceMode: ReferenceVideoMode = ReferenceVideoMode.STORY_AND_STYLE,
-    val lookMode: CharacterLookMode = CharacterLookMode.STYLE_INSPIRED,
-    val artMode: ArtMode = ArtMode.VECTOR,
-    val voiceProvider: VoiceProvider = VoiceProvider.DEVICE,
-    val consentToExactCopy: Boolean = false,
-    val generating: Boolean = false,
-    val learningStyle: Boolean = false,
-    val status: String? = null,
-    val error: String? = null,
-    val learnedStyleName: String? = null,
-    val hasGeminiKey: Boolean = false,
-    val tasteNotes: List<String> = emptyList(),
-    // Agent mode (hybrid auto + manual override)
-    val agentMode: Boolean = false,
-    val agentRunning: Boolean = false,
-    val agentPaused: Boolean = false,
-    val agentStage: String? = null,
-    val agentProgress: Float = 0f,
-    val selectedVideoUri: String? = null,
-    val lastProjectId: String? = null,
-    val agentPolicyVersion: Int = 1,
-) {
-    val canGenerate: Boolean
-        get() = !generating && !learningStyle && story.isNotBlank()
-}
-
-sealed interface StoryStudioIntent {
-    data class StoryChanged(val story: String) : StoryStudioIntent
-    data class TitleChanged(val title: String) : StoryStudioIntent
-    data class DurationSelected(val seconds: Int) : StoryStudioIntent
-    data class StyleSelected(val styleId: String) : StoryStudioIntent
-    data class ReferenceModeSelected(val mode: ReferenceVideoMode) : StoryStudioIntent
-    data class LookModeSelected(val mode: CharacterLookMode) : StoryStudioIntent
-    data class ArtModeSelected(val mode: ArtMode) : StoryStudioIntent
-    data class VoiceProviderSelected(val provider: VoiceProvider) : StoryStudioIntent
-    data class ConsentChanged(val consented: Boolean) : StoryStudioIntent
-
-    /** A photo chosen by the user, read into a style card by Gemini. */
-    data class LearnStyle(val image: ByteArray, val mimeType: String) : StoryStudioIntent
-    data class SaveKeys(val gemini: String, val elevenLabs: String, val openAi: String) : StoryStudioIntent
-    data class SaveNote(val note: String) : StoryStudioIntent
-    data object Generate : StoryStudioIntent
-    data object GenerateDemo : StoryStudioIntent
-    data object GenerateVoice : StoryStudioIntent
-    data object DismissError : StoryStudioIntent
-
-    // Agent intents
-    data object ToggleAgentMode : StoryStudioIntent
-    data object AgentAutoRun : StoryStudioIntent
-    data object AgentPause : StoryStudioIntent
-    data object AgentResume : StoryStudioIntent
-    data object AgentStop : StoryStudioIntent
-    data object AgentStepNext : StoryStudioIntent
-    data object AgentDrawNow : StoryStudioIntent
-    data object AgentVoiceNow : StoryStudioIntent
-    data object AgentEvolveTaste : StoryStudioIntent
-    data class AgentWatchVideo(val uri: String, val durationMs: Long = 0L, val frameCount: Int = 0) : StoryStudioIntent
-    data object AgentExport : StoryStudioIntent
-    data class AgentFeedback(val success: Boolean, val note: String = "") : StoryStudioIntent
-}
-
-sealed interface StoryStudioEffect {
-    data class OpenProject(val projectId: String) : StoryStudioEffect
-}
 
 /**
  * Drives the story screen. Planning, cloud calls, voice rendering, backdrop painting and file
@@ -231,7 +157,7 @@ class StoryStudioViewModel(private val studio: StoryStudioService) : ViewModel()
             logline = current.story.trim().take(1_000),
             language = StoryLanguage.HINDI,
             targetSeconds = current.targetSeconds,
-            fps = FPS,
+            fps = STORY_FPS,
             stage = StageDimensions(1280, 720),
             styleId = current.style.id,
             referenceMode = current.referenceMode,
@@ -307,21 +233,6 @@ class StoryStudioViewModel(private val studio: StoryStudioService) : ViewModel()
         }
     }
 
-    private fun finishVoice(result: StoreResult<ByteArray>) {
-        when (result) {
-            is StoreResult.Value -> _state.update {
-                it.copy(
-                    generating = false,
-                    status = "Aawaaz generate ho gayi (${result.value.size} bytes).",
-                )
-            }
-
-            is StoreResult.Failure -> _state.update {
-                it.copy(generating = false, status = null, error = "Aawaaz save nahi hui: ${result.message}")
-            }
-        }
-    }
-
     private fun startAgentAutoRun() {
         if (_state.value.agentRunning) return
         agentJob?.cancel()
@@ -344,7 +255,7 @@ class StoryStudioViewModel(private val studio: StoryStudioService) : ViewModel()
                     logline = current.story.trim().take(1_000),
                     language = StoryLanguage.HINDI,
                     targetSeconds = current.targetSeconds,
-                    fps = FPS,
+                    fps = STORY_FPS,
                     stage = StageDimensions(1280, 720),
                     styleId = current.style.id,
                     referenceMode = current.referenceMode,
@@ -567,38 +478,8 @@ class StoryStudioViewModel(private val studio: StoryStudioService) : ViewModel()
         }
     }
 
-    private fun resolveStyle(taste: TasteProfile): StyleProfile {
-        val preferred = taste.preferredStyleId ?: return FlatStylePresets.FlipaClipFlat
-        return taste.learnedStyles[preferred]
-            ?: FlatStylePresets.all.firstOrNull { it.id == preferred }
-            ?: FlatStylePresets.FlipaClipFlat
-    }
-
-    private fun titleOf(state: StoryStudioState): String = state.title.trim()
-        .ifBlank { state.story.trim().lineSequence().firstOrNull().orEmpty().take(60) }
-        .ifBlank { "Meri Kahani" }
-        .take(80)
-
-    /** Rejects choices the current backend cannot honour yet, with a concrete next step. */
-    private fun validate(state: StoryStudioState, needsKey: Boolean): String? = when {
-        state.story.isBlank() -> "Pehle apni kahani ya idea likho."
-
-        // EXACT_COPY, AI_ART and FULL_CONVERSION are experimental; they fall back to the vector
-        // path with the learned style so the screen is never a dead end.
-
-        needsKey && !state.hasGeminiKey ->
-            "AI episode ke liye Gemini API key chahiye. Neeche keys section mein daalo, ya offline demo chalao."
-
-        else -> null
-    }
-
     override fun onCleared() {
         super.onCleared()
         agentJob?.cancel()
-    }
-
-    private companion object {
-        const val FPS = 12
-        const val MAX_REFERENCE_BYTES = 8 * 1024 * 1024
     }
 }

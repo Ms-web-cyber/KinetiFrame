@@ -75,13 +75,18 @@ object ToonComedyCast {
         }
     }
 
+    /** Hair, clothes and accessory travel together, so one design stays one small record. */
+    private data class Look(
+        val hair: HairStyle,
+        val outfit: OutfitStyle,
+        val accessory: Accessory,
+    )
+
     private enum class Archetype(
         val id: String,
         val displayName: String,
         val paletteIndex: Int,
-        val hair: HairStyle,
-        val outfit: OutfitStyle,
-        val accessory: Accessory,
+        val look: Look,
         val proportions: CharacterProportions,
         val voice: VoiceProfile,
     ) {
@@ -89,9 +94,7 @@ object ToonComedyCast {
             id = ToonComedyCast.PAPA_ID,
             displayName = "Papa",
             paletteIndex = 0,
-            hair = HairStyle.SHORT,
-            outfit = OutfitStyle.KURTA,
-            accessory = Accessory.NONE,
+            look = Look(HairStyle.SHORT, OutfitStyle.KURTA, Accessory.NONE),
             proportions = CharacterProportions(
                 height = 1.02f,
                 head = 1.18f,
@@ -108,9 +111,7 @@ object ToonComedyCast {
             id = ToonComedyCast.MUMMY_ID,
             displayName = "Mummy",
             paletteIndex = 1,
-            hair = HairStyle.BUN,
-            outfit = OutfitStyle.KURTA,
-            accessory = Accessory.EARRINGS,
+            look = Look(HairStyle.BUN, OutfitStyle.KURTA, Accessory.EARRINGS),
             proportions = CharacterProportions(
                 height = 0.96f,
                 head = 1.12f,
@@ -127,9 +128,7 @@ object ToonComedyCast {
             id = ToonComedyCast.KID_ID,
             displayName = "Chhotu",
             paletteIndex = 2,
-            hair = HairStyle.BOB,
-            outfit = OutfitStyle.SHIRT_TROUSERS,
-            accessory = Accessory.CAP,
+            look = Look(HairStyle.BOB, OutfitStyle.SHIRT_TROUSERS, Accessory.CAP),
             proportions = CharacterProportions(
                 height = 0.82f,
                 head = 1.32f,
@@ -146,9 +145,7 @@ object ToonComedyCast {
             id = ToonComedyCast.DADI_ID,
             displayName = "Dadi",
             paletteIndex = 3,
-            hair = HairStyle.BUN,
-            outfit = OutfitStyle.KURTA,
-            accessory = Accessory.GLASSES,
+            look = Look(HairStyle.BUN, OutfitStyle.KURTA, Accessory.GLASSES),
             proportions = CharacterProportions(
                 height = 0.9f,
                 head = 1.22f,
@@ -169,9 +166,9 @@ object ToonComedyCast {
                 displayName = displayName,
                 palette = style.palette(paletteIndex),
                 proportions = proportions,
-                hair = hair,
-                outfit = outfit,
-                accessory = accessory,
+                hair = look.hair,
+                outfit = look.outfit,
+                accessory = look.accessory,
                 voice = voice,
             )
     }
