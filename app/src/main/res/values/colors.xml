@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Animation pencils on paper; the same values as designsystem's Color.kt. -->
-    <color name="brand_carmine">#C9372C</color>
-    <color name="brand_graphite">#22201E</color>
-    <color name="brand_paper">#F6F3EC</color>
-    <color name="brand_window_background">@color/brand_paper</color>
-    <color name="brand_on_window">@color/brand_graphite</color>
-</resources>
