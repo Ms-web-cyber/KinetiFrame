@@ -64,7 +64,9 @@ class ReferenceVideoExtractor(private val maxEdge: Int = 1024) {
         val pixels = IntArray(size * size)
         scaled.getPixels(pixels, 0, size, 0, 0, size, size)
         if (scaled !== bitmap) scaled.recycle()
-        return pixels.map { (it shr 16 and 0xFF) * 0.299 + (it shr 8 and 0xFF) * 0.587 + (it and 0xFF) * 0.114 }.map { it.toInt() }.toIntArray()
+        return pixels.map {
+            (it shr 16 and 0xFF) * 0.299 + (it shr 8 and 0xFF) * 0.587 + (it and 0xFF) * 0.114
+        }.map { it.toInt() }.toIntArray()
     }
 
     fun extract(context: Context, uri: Uri, frameCount: Int = 5): Keyframes {

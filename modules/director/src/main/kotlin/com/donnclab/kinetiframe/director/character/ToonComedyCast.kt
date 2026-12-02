@@ -54,7 +54,9 @@ object ToonComedyCast {
                 ("grand" in tokens && "mother" in tokens) -> Archetype.DADI
 
             has("papa", "father", "dad", "daddy", "pita", "pitaji", "baap") -> Archetype.PAPA
+
             has("mummy", "mother", "mom", "maa", "mata", "mumma", "ammi") -> Archetype.MUMMY
+
             has(
                 "beta",
                 "beti",
@@ -76,11 +78,7 @@ object ToonComedyCast {
     }
 
     /** Hair, clothes and accessory travel together, so one design stays one small record. */
-    private data class Look(
-        val hair: HairStyle,
-        val outfit: OutfitStyle,
-        val accessory: Accessory,
-    )
+    private data class Look(val hair: HairStyle, val outfit: OutfitStyle, val accessory: Accessory)
 
     private enum class Archetype(
         val id: String,

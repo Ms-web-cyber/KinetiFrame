@@ -135,10 +135,6 @@ class ToonComedyCastTest {
         assertEquals(accessory, design.accessory)
     }
 
-    private fun brief(
-        id: String,
-        name: String,
-        role: String,
-        voice: VoiceProfile = VoiceProfile(),
-    ) = CharacterBrief(id = id, displayName = name, role = role, voice = voice)
+    private fun brief(id: String, name: String, role: String, voice: VoiceProfile = VoiceProfile()) =
+        CharacterBrief(id = id, displayName = name, role = role, voice = voice)
 }

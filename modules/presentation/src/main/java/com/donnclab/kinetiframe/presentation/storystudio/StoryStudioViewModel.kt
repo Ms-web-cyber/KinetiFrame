@@ -3,7 +3,6 @@ package com.donnclab.kinetiframe.presentation.storystudio
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.donnclab.kinetiframe.ai.AiCredentials
 import com.donnclab.kinetiframe.core.contracts.StoreResult
 import com.donnclab.kinetiframe.core.document.StageDimensions
 import com.donnclab.kinetiframe.director.story.CharacterLookMode
@@ -11,7 +10,6 @@ import com.donnclab.kinetiframe.director.story.StoryLanguage
 import com.donnclab.kinetiframe.director.story.StoryRequest
 import com.donnclab.kinetiframe.director.story.VoiceProvider
 import com.donnclab.kinetiframe.director.style.FlatStylePresets
-import com.donnclab.kinetiframe.director.style.StyleProfile
 import com.donnclab.kinetiframe.studio.story.StoryStudioService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +37,8 @@ class StoryStudioViewModel(private val studio: StoryStudioService) : ViewModel()
 
     private val _effect = MutableSharedFlow<StoryStudioEffect>()
     val effect = _effect.asSharedFlow()
+
+    private val preferences = StoryStudioPreferences(studio, viewModelScope, _state)
 
     init {
         viewModelScope.launch {
@@ -69,7 +69,7 @@ class StoryStudioViewModel(private val studio: StoryStudioService) : ViewModel()
             is StoryStudioIntent.StyleSelected -> {
                 val style = FlatStylePresets.byId(intent.styleId)
                 _state.update { it.copy(style = style, learnedStyleName = null) }
-                rememberChoice(style, _state.value.voiceProvider)
+                preferences.rememberChoice(style, _state.value.voiceProvider)
             }
 
             is StoryStudioIntent.ReferenceModeSelected ->
@@ -90,16 +90,16 @@ class StoryStudioViewModel(private val studio: StoryStudioService) : ViewModel()
 
             is StoryStudioIntent.VoiceProviderSelected -> {
                 _state.update { it.copy(voiceProvider = intent.provider) }
-                rememberChoice(_state.value.style, intent.provider)
+                preferences.rememberChoice(_state.value.style, intent.provider)
             }
 
             is StoryStudioIntent.ConsentChanged -> _state.update { it.copy(consentToExactCopy = intent.consented) }
 
             is StoryStudioIntent.LearnStyle -> learnStyle(intent.image, intent.mimeType)
 
-            is StoryStudioIntent.SaveKeys -> saveKeys(intent)
+            is StoryStudioIntent.SaveKeys -> preferences.saveKeys(intent)
 
-            is StoryStudioIntent.SaveNote -> saveNote(intent.note)
+            is StoryStudioIntent.SaveNote -> preferences.saveNote(intent.note)
 
             StoryStudioIntent.Generate -> generateEpisode()
 
@@ -132,7 +132,9 @@ class StoryStudioViewModel(private val studio: StoryStudioService) : ViewModel()
                 if (intent.durationMs > 0) {
                     viewModelScope.launch {
                         withContext(Dispatchers.IO) {
-                            studio.rememberNote("Video reference: ${intent.durationMs / 1000}s, ${intent.frameCount} keyframes")
+                            studio.rememberNote(
+                                "Video reference: ${intent.durationMs / 1000}s, ${intent.frameCount} keyframes",
+                            )
                         }
                     }
                 }
@@ -218,7 +220,11 @@ class StoryStudioViewModel(private val studio: StoryStudioService) : ViewModel()
                             }
 
                             is StoreResult.Failure -> _state.update {
-                                it.copy(generating = false, status = null, error = "Voice save nahi hui: ${attached.message}")
+                                it.copy(
+                                    generating = false,
+                                    status = null,
+                                    error = "Voice save nahi hui: ${attached.message}",
+                                )
                             }
                         }
                     } else {
@@ -238,7 +244,13 @@ class StoryStudioViewModel(private val studio: StoryStudioService) : ViewModel()
         agentJob?.cancel()
         agentJob = viewModelScope.launch {
             _state.update {
-                it.copy(agentRunning = true, agentPaused = false, agentStage = "Starting", agentProgress = 0f, error = null)
+                it.copy(
+                    agentRunning = true,
+                    agentPaused = false,
+                    agentStage = "Starting",
+                    agentProgress = 0f,
+                    error = null,
+                )
             }
             try {
                 // Stage 1: story/episode
@@ -280,7 +292,11 @@ class StoryStudioViewModel(private val studio: StoryStudioService) : ViewModel()
 
                     is StoreResult.Failure -> {
                         _state.update {
-                            it.copy(error = "Episode save nahi hua: ${result.message}", agentRunning = false, agentStage = "Failed")
+                            it.copy(
+                                error = "Episode save nahi hua: ${result.message}",
+                                agentRunning = false,
+                                agentStage = "Failed",
+                            )
                         }
                         return@launch
                     }
@@ -391,7 +407,9 @@ class StoryStudioViewModel(private val studio: StoryStudioService) : ViewModel()
     private suspend fun finish(result: StoreResult<com.donnclab.kinetiframe.director.episode.AssembledEpisode>) {
         when (result) {
             is StoreResult.Value -> {
-                _state.update { it.copy(generating = false, status = null, lastProjectId = result.value.plan.projectId) }
+                _state.update {
+                    it.copy(generating = false, status = null, lastProjectId = result.value.plan.projectId)
+                }
                 _effect.emit(StoryStudioEffect.OpenProject(result.value.plan.projectId))
             }
 
@@ -433,48 +451,6 @@ class StoryStudioViewModel(private val studio: StoryStudioService) : ViewModel()
                     it.copy(learningStyle = false, status = null, error = result.message)
                 }
             }
-        }
-    }
-
-    private fun saveKeys(intent: StoryStudioIntent.SaveKeys) {
-        viewModelScope.launch {
-            try {
-                val existing = withContext(Dispatchers.IO) { studio.credentials() }
-                // Blank fields keep the stored key: the screen never shows a key it already has.
-                val credentials = AiCredentials(
-                    gemini = intent.gemini.trim().ifBlank { existing.gemini },
-                    elevenLabs = intent.elevenLabs.trim().ifBlank { existing.elevenLabs },
-                    openAi = intent.openAi.trim().ifBlank { existing.openAi },
-                )
-                withContext(Dispatchers.IO) { studio.saveCredentials(credentials) }
-                _state.update {
-                    it.copy(
-                        hasGeminiKey = credentials.hasGemini,
-                        status = "API keys save ho gayi.",
-                        error = null,
-                    )
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                _state.update { it.copy(error = "Keys save nahi hui: ${error.message}") }
-            }
-        }
-    }
-
-    private fun saveNote(note: String) {
-        if (note.isBlank()) return
-        viewModelScope.launch {
-            val taste = withContext(Dispatchers.IO) { studio.rememberNote(note) }
-            _state.update {
-                it.copy(tasteNotes = taste.storyNotes, status = "Studio ne yeh pasand yaad rakh li.", error = null)
-            }
-        }
-    }
-
-    private fun rememberChoice(style: StyleProfile, provider: VoiceProvider) {
-        viewModelScope.launch {
-            withContext(Dispatchers.IO) { studio.rememberChoice(style, provider) }
         }
     }
 

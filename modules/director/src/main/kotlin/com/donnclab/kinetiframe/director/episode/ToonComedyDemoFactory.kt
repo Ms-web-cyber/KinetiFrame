@@ -144,18 +144,15 @@ object ToonComedyDemoFactory : OfflineDemo {
         ),
     )
 
-    fun plan(
-        seed: Int = 1,
-        nowEpochMs: Long = 0L,
-        projectId: String = PROJECT_ID,
-    ): EpisodePlan = EpisodeComposer.compose(
-        request = request,
-        screenplay = screenplay,
-        projectId = projectId,
-        style = FlatStylePresets.ToonComedy,
-        seed = seed,
-        nowEpochMs = nowEpochMs,
-    )
+    fun plan(seed: Int = 1, nowEpochMs: Long = 0L, projectId: String = PROJECT_ID): EpisodePlan =
+        EpisodeComposer.compose(
+            request = request,
+            screenplay = screenplay,
+            projectId = projectId,
+            style = FlatStylePresets.ToonComedy,
+            seed = seed,
+            nowEpochMs = nowEpochMs,
+        )
 
     /** A document with placeholder file paths, for tests and previews that never touch disk. */
     fun document(seed: Int = 1): ProjectSaveDocument {
@@ -167,12 +164,7 @@ object ToonComedyDemoFactory : OfflineDemo {
         ).document
     }
 
-    private fun cue(
-        characterId: String,
-        text: String,
-        emotion: Emotion,
-        startMicros: Long,
-    ) = DialogueCue(
+    private fun cue(characterId: String, text: String, emotion: Emotion, startMicros: Long) = DialogueCue(
         characterId = characterId,
         text = text,
         startMicros = startMicros,

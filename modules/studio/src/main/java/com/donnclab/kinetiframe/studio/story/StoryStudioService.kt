@@ -11,6 +11,9 @@ import com.donnclab.kinetiframe.ai.voice.GeminiVoiceRenderer
 import com.donnclab.kinetiframe.ai.voice.OpenAiVoiceRenderer
 import com.donnclab.kinetiframe.core.contracts.StoreFailure
 import com.donnclab.kinetiframe.core.contracts.StoreResult
+import com.donnclab.kinetiframe.core.document.AssetKind
+import com.donnclab.kinetiframe.core.document.AudioClipPlacement
+import com.donnclab.kinetiframe.core.document.ProjectAsset
 import com.donnclab.kinetiframe.director.episode.AssembledEpisode
 import com.donnclab.kinetiframe.director.episode.DemoEpisodeFactory
 import com.donnclab.kinetiframe.director.episode.EpisodeComposer
@@ -22,9 +25,6 @@ import com.donnclab.kinetiframe.director.story.VoiceCaster
 import com.donnclab.kinetiframe.director.story.VoiceProfile
 import com.donnclab.kinetiframe.director.story.VoiceProvider
 import com.donnclab.kinetiframe.director.style.FlatStylePresets
-import com.donnclab.kinetiframe.core.document.AssetKind
-import com.donnclab.kinetiframe.core.document.AudioClipPlacement
-import com.donnclab.kinetiframe.core.document.ProjectAsset
 import com.donnclab.kinetiframe.director.style.StyleProfile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -231,6 +231,7 @@ class StoryStudioService(
             try {
                 val (manifest, document) = when (val loaded = projects.load(projectId)) {
                     is StoreResult.Value -> loaded.value
+
                     is StoreResult.Failure -> return@withContext StoreResult.Failure(
                         com.donnclab.kinetiframe.core.contracts.StoreFailure.PROJECT_NOT_CREATED,
                         IllegalStateException(loaded.message, loaded.cause),
@@ -266,6 +267,7 @@ class StoryStudioService(
                 val updatedManifest = manifest.copy(updatedAtEpochMs = now())
                 when (val saved = projects.save(updatedManifest, updatedDocument)) {
                     is StoreResult.Value -> StoreResult.Value(clipId)
+
                     is StoreResult.Failure -> StoreResult.Failure(
                         com.donnclab.kinetiframe.core.contracts.StoreFailure.PROJECT_NOT_CREATED,
                         IllegalStateException(saved.message, saved.cause),

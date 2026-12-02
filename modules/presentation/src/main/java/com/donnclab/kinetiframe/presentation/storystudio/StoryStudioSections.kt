@@ -201,7 +201,7 @@ internal fun AgentSection(state: StoryStudioState, onIntent: (StoryStudioIntent)
                     frameCount = extracted.frames.size,
                 ),
             )
-            onIntent(StoryStudioIntent.SaveNote("Video: ${motion}"))
+            onIntent(StoryStudioIntent.SaveNote("Video: $motion"))
             extracted.frames.firstOrNull()?.let { bytes ->
                 onIntent(StoryStudioIntent.LearnStyle(bytes, "image/png"))
             }
@@ -259,7 +259,9 @@ internal fun AgentSection(state: StoryStudioState, onIntent: (StoryStudioIntent)
                 ) {
                     Text(stringResource(R.string.story_studio_agent_voice))
                 }
-                OutlinedButton(onClick = { onIntent(StoryStudioIntent.AgentEvolveTaste) }, enabled = !state.agentRunning) {
+                OutlinedButton(onClick = {
+                    onIntent(StoryStudioIntent.AgentEvolveTaste)
+                }, enabled = !state.agentRunning) {
                     Text(stringResource(R.string.story_studio_agent_evolve))
                 }
                 OutlinedButton(
